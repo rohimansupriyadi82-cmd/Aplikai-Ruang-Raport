@@ -1,15 +1,40 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ruang Rapor</title>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;1,500&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;font:15px/1.5 Poppins,system-ui,sans-serif;color:#12303a;background:radial-gradient(circle at 12% 15%,#14a08955,transparent 40%),radial-gradient(circle at 88% 85%,#f6c23e40,transparent 38%),linear-gradient(135deg,#0c7d6e,#014f49 60%,#0a3a39)}
-.w{width:100%;max-width:760px;text-align:center;color:#fff}.lo{width:84px;height:84px;margin:0 auto 14px;border-radius:26px;background:linear-gradient(135deg,#fbd35c,#e8ac22);display:grid;place-items:center;font-size:44px;transform:rotate(-6deg);box-shadow:0 12px 28px #0005}
-h1{margin:0;font-size:38px;font-weight:800;letter-spacing:-.5px}p{margin:6px 0 28px;opacity:.88}
-.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
-a{display:block;text-decoration:none;color:#12303a;background:#fff;border-radius:24px;padding:28px 22px;box-shadow:0 14px 34px #0004;transition:.2s;position:relative;overflow:hidden}a:hover{transform:translateY(-6px)}
-a:before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:var(--c)}a i{font-style:normal;font-size:46px;display:block}a b{display:block;font-size:20px;font-weight:800;margin-top:6px}a span{color:#5b6f78;font-size:13.5px}
-a u{display:inline-block;margin-top:14px;text-decoration:none;font-weight:600;color:#fff;background:var(--c);border-radius:99px;padding:7px 20px;font-size:14px}
-footer{margin-top:30px;font-size:12.5px;opacity:.65}
-</style></head><body><div class="w"><div class="lo">📒</div><h1>Ruang Rapor</h1><p>Maju Bersama, Menuju Pendidikan Berkualitas</p>
-<div class="g"><a href="guru/" style="--c:#0a7f72"><i>👩‍🏫</i><b>Aplikasi Guru</b><span>Input nilai, absensi, catatan, dan cetak rapor kelas Anda.</span><u>Masuk →</u></a>
-<a href="admin/" style="--c:#7a38d8"><i>🛡️</i><b>Panel Admin</b><span>Pantau semua kelas, kelola data induk, akun, dan riwayat.</span><u>Masuk →</u></a></div>
-<footer>Data tersimpan aman di Google Spreadsheet sekolah</footer></div></body></html>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:28px 18px;font:15px/1.5 Poppins,system-ui,sans-serif;color:#eafaf7;background:#021f1c;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 50% -10%,#0c7d6e,transparent 60%),#021f1c}
+.bg:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000,transparent 70%);mask-image:radial-gradient(ellipse at 50% 40%,#000,transparent 70%)}
+.bl{position:absolute;border-radius:50%;filter:blur(70px);animation:dr 18s ease-in-out infinite alternate}.b1{width:420px;height:420px;background:#14b8a6;left:-120px;top:-100px;opacity:.5}.b2{width:360px;height:360px;background:#f6c23e;right:-100px;bottom:-80px;opacity:.26;animation-delay:-7s}.b3{width:300px;height:300px;background:#7a38d8;right:22%;top:-130px;opacity:.32;animation-delay:-3s}
+@keyframes dr{to{transform:translate(60px,50px) scale(1.15)}}
+.w{width:100%;max-width:880px;text-align:center}.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.pill{display:inline-flex;gap:9px;align-items:center;padding:6px 16px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff26;backdrop-filter:blur(8px);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#94a3b8}.dot.on{background:#34d399;box-shadow:0 0 0 4px #34d39933}.dot.off{background:#f87171;box-shadow:0 0 0 4px #f8717133}
+.lg{width:78px;height:78px;margin:26px auto 0;border-radius:26px;display:grid;place-items:center;font-size:40px;background:linear-gradient(135deg,#fbd35c,#e8ac22);box-shadow:0 14px 30px #e8ac2255;transform:rotate(-6deg);animation:fl 5s ease-in-out infinite}@keyframes fl{50%{transform:rotate(-6deg) translateY(-8px)}}
+h1{font:600 clamp(46px,9vw,82px)/1 Fraunces,Georgia,serif;margin:20px 0 10px;letter-spacing:-2px}h1 em{font-style:italic;font-weight:500;color:#f6c23e}
+.tl{opacity:.8;margin:0 0 38px;font-size:16px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;text-align:left}
+.cd{--c:#14b8a6;position:relative;display:block;text-decoration:none;color:#fff;padding:28px;border-radius:26px;background:linear-gradient(160deg,#ffffff22,#ffffff0a);border:1px solid #ffffff2b;backdrop-filter:blur(14px);box-shadow:0 20px 50px #0006;overflow:hidden;transition:transform .2s ease-out,border-color .25s}
+.cd:before{content:"";position:absolute;inset:0;background:radial-gradient(380px circle at var(--x,50%) var(--y,0%),color-mix(in srgb,var(--c) 40%,transparent),transparent 62%);opacity:0;transition:.3s}.cd:hover:before{opacity:1}.cd:hover{border-color:color-mix(in srgb,var(--c) 70%,#fff)}
+.cd>*{position:relative}.ic{width:62px;height:62px;border-radius:20px;display:grid;place-items:center;font-size:32px;background:var(--c);box-shadow:0 12px 26px color-mix(in srgb,var(--c) 55%,transparent);transform:rotate(-6deg);margin-bottom:18px}
+.cd h2{margin:0;font:600 28px/1.1 Fraunces,Georgia,serif}.cd p{margin:8px 0 16px;opacity:.78;font-size:14.5px}
+.ch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:24px}.ch span{font-size:12px;padding:3px 11px;border-radius:99px;background:#ffffff17;border:1px solid #ffffff1f}
+.go{display:flex;justify-content:space-between;align-items:center}.go b{display:inline-flex;gap:8px;background:var(--c);padding:9px 20px;border-radius:99px;font-weight:600;transition:.25s}.cd:hover .go b{padding-right:30px}.go kbd{font:12px ui-monospace,monospace;border:1px solid #ffffff44;border-radius:6px;padding:2px 8px;opacity:.7}
+.lt{position:absolute!important;top:18px;right:18px;font-size:11.5px;background:#f6c23e;color:#3b2a00;font-weight:700;padding:3px 11px;border-radius:99px}
+footer{margin-top:36px;font-size:13px;opacity:.6}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div class="bg"><i class="bl b1"></i><i class="bl b2"></i><i class="bl b3"></i></div>
+<div class="w"><div class="row"><span class="pill"><i class="dot" id="dt"></i><span id="st">Memeriksa server…</span></span><span class="pill" id="ck"></span></div>
+<div class="lg">📒</div><h1>Ruang <em>Rapor</em></h1><p class="tl" id="tl">Maju Bersama, Menuju Pendidikan Berkualitas</p>
+<div class="g"><a class="cd" id="guru" href="guru/" style="--c:#0fa58f"><div class="ic">👩‍🏫</div><h2>Aplikasi Guru</h2><p>Ruang kerja wali kelas untuk menilai, mencatat, dan mencetak rapor.</p><div class="ch"><span>Input nilai</span><span>Absensi</span><span>Cetak rapor</span></div><div class="go"><b>Masuk →</b><kbd>G</kbd></div></a>
+<a class="cd" id="admin" href="admin/" style="--c:#8b4be8"><div class="ic">🛡️</div><h2>Panel Admin</h2><p>Pusat kendali sekolah: pantau semua kelas dan kelola data tanpa membuka spreadsheet.</p><div class="ch"><span>Pantau kelas</span><span>Data induk</span><span>Akun & PIN</span></div><div class="go"><b>Masuk →</b><kbd>A</kbd></div></a></div>
+<footer>Data tersimpan aman di Google Spreadsheet sekolah · Tekan <b>G</b> atau <b>A</b> untuk langsung masuk</footer></div>
+<script>
+const $=s=>document.querySelector(s);
+const h=new Date().getHours();$('#tl').textContent='Selamat '+(h<11?'pagi':h<15?'siang':h<18?'sore':'malam')+' · Maju Bersama, Menuju Pendidikan Berkualitas';
+const ck=()=>$('#ck').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'})+' · '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':');ck();setInterval(ck,30000);
+document.querySelectorAll('.cd').forEach(c=>{c.onmousemove=e=>{const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;c.style.setProperty('--x',x+'px');c.style.setProperty('--y',y+'px');c.style.transform=`perspective(900px) rotateX(${(.5-y/r.height)*6}deg) rotateY(${(x/r.width-.5)*6}deg) translateY(-6px)`};c.onmouseleave=()=>c.style.transform='';c.onclick=()=>{try{localStorage.setItem('rr_last',c.id)}catch(e){}}});
+try{const l=localStorage.getItem('rr_last');if(l&&$('#'+l))$('#'+l).insertAdjacentHTML('afterbegin','<span class="lt">Terakhir dibuka</span>')}catch(e){}
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(k=='g')$('#guru').click(),location.href='guru/';if(k=='a')$('#admin').click(),location.href='admin/'});
+(async()=>{let api='';try{api=localStorage.getItem('rr_api')||''}catch(e){}if(!api){$('#st').textContent='Server terhubung saat Anda masuk';return}
+ const t=performance.now();try{await(await fetch(api,{method:'POST',body:'{"act":"ping"}'})).json();$('#dt').className='dot on';$('#st').textContent='Server aktif · '+Math.round(performance.now()-t)+' ms'}catch(e){$('#dt').className='dot off';$('#st').textContent='Server tidak terjangkau'}})();
+</script></body></html>
