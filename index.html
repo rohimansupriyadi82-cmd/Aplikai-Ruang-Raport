@@ -603,7 +603,7 @@ async function bootLogin(){
   lgShow();
 }
 /* ===== EXPORT e-RAPOR (isi otomatis format import nilai rapor Kemendikdasmen) ===== */
-const ER={files:[],valid:true,open:new Set(),seq:0,kelas:null};
+const ER={files:[],valid:false,auto:false,open:new Set(),seq:0,kelas:null};
 const erZip=()=>typeof JSZip!=='undefined'?JSZip:null;
 function erMuatZip(){return erZip()?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=ok;s.onerror=()=>no(new Error('offline'));document.head.appendChild(s)})}
 const erKey=t=>{t=String(t||'').toLowerCase();return /muatan lokal|daerah|sunda/.test(t)?'mulok':/inggris/.test(t)?'inggris':/indonesia/.test(t)?'indo':/agama|budi pekerti/.test(t)?'agama':/pancasila|kewarganegaraan|pkn/.test(t)?'pkn':/matematika/.test(t)?'mtk':/ipas|ilmu pengetahuan alam/.test(t)?'ipas':/musik/.test(t)?'musik':/\btari\b/.test(t)?'tari':/\brupa\b/.test(t)?'rupa':/teater/.test(t)?'teater':/jasmani|pjok|olahraga/.test(t)?'pjok':/koding|artifisial|\bkka\b/.test(t)?'kka':''};
@@ -656,7 +656,7 @@ function erHitung(f){
     if(o.mis.length)o.note.push('Belum diisi: '+o.mis.join(', ')+' (dihitung dari komponen yang ada)');
     if(o.g<1||o.g>100)o.note.push('Nilai di luar 1–100: tidak diterima e-Rapor');
     const nl=nil(m,i);o.sc=f.tps.map(t=>t.map>=0?avg([nl.f[t.map],nl.t[t.map]]):null);
-    o.code=o.sc.map(s=>s!=null&&s<K?'R':'T');
+    o.code=o.sc.map(s=>ER.auto&&s!=null&&s<K?'R':'T');
     if(ER.valid){
       if(o.g==100){o.code=o.code.map((c,j)=>{if(c=='R'){o.adj[j]='R→T karena nilai rapor 100';return'T'}return c})}
       else if(o.g<100){
@@ -739,9 +739,10 @@ function erKartu(f){
 function erUI(){
   if(ER.kelas!==null&&ER.kelas!==KELAS&&ER.files.length){ER.files=[];ER.open.clear();toast('Kelas berganti — daftar file format e-Rapor dikosongkan')}ER.kelas=KELAS;
   return `<div class="card"><h3>Export Nilai Rapor ke Format e-Rapor Kemendikdasmen</h3>
-  <ol style="margin:0 0 10px 18px"><li>Unduh <b>format import nilai</b> tiap mapel dari e-Rapor, lalu pilih semua file (.xlsx) di bawah — boleh sekaligus banyak.<li>Aplikasi mencocokkan mapel &amp; siswa (NISN, lalu nama), mengisi <b>Nilai Rapor</b>, dan mengisi kode TP: <b>T</b> otomatis, <b>R</b> bila nilai TP di bawah standar (KKTP). Semua kode bisa Anda ubah manual.<li>Periksa kolom <b>Validasi</b>, lalu unduh file dan impor ke e-Rapor.</ol>
+  <ol style="margin:0 0 10px 18px"><li>Unduh <b>format import nilai</b> tiap mapel dari e-Rapor, lalu pilih semua file (.xlsx) di bawah — boleh sekaligus banyak.<li>Aplikasi mencocokkan mapel &amp; siswa (NISN, lalu nama), mengisi <b>Nilai Rapor</b>, dan mengisi kode TP: <b>T</b> untuk semua TP (otomatis). Kode tiap siswa bisa Anda ubah manual lewat dropdown, atau aktifkan opsi R otomatis di bawah.<li>Periksa kolom <b>Validasi</b>, lalu unduh file dan impor ke e-Rapor.</ol>
   <div class="bar"><label class="b p" style="padding:8px 14px;border-radius:10px;cursor:pointer;background:var(--p);color:#fff">📂 Pilih file format e-Rapor<input type="file" id="er-file" accept=".xlsx" multiple hidden></label>
-  <label><input type="checkbox" id="er-valid" ${ER.valid?'checked':''}> Sesuaikan otomatis agar lolos validasi e-Rapor</label>
+  <label><input type="checkbox" id="er-auto" ${ER.auto?'checked':''}> Tandai R otomatis bila nilai TP di bawah standar (KKTP)</label>
+  <label><input type="checkbox" id="er-valid" ${ER.valid?'checked':''}> Sesuaikan otomatis agar lolos validasi e-Rapor (menambah R)</label>
   <button class="p" id="er-zip" ${ER.files.length?'':'disabled'}>⬇ Unduh semua (ZIP)</button></div>
   <p><small><b>T</b> = TP dicapai dengan sangat optimal · <b>R</b> = TP masih perlu peningkatan. Aturan e-Rapor: nilai rapor &lt; 100 harus punya minimal 1 R (dan dianjurkan 1 T); nilai 100 tidak boleh ada R. Bila centang di atas aktif dan tidak ada TP di bawah standar, aplikasi menjadikan TP bernilai terendah sebagai R (ditandai kuning) — Anda tetap bisa mengubahnya. Perubahan manual berlaku selama halaman ini terbuka. Nilai Rapor yang diekspor = Nilai Akhir dibulatkan (menu Nilai Rapor); cek kesiapan nilai di sana lebih dulu.</small></p></div>
   <div id="er-list">${ER.files.length?ER.files.map(erKartu).join(''):'<div class="card"><small>Belum ada file. Pilih file format import nilai e-Rapor (mis. f_nilai Kelas 6 Bahasa Indonesia.xlsx).</small></div>'}</div>`}
@@ -755,6 +756,7 @@ document.addEventListener('change',async e=>{const t=e.target,ds=t.dataset||{};
   if(t.id=='er-file'){const fl=[...t.files];t.value='';if(!fl.length)return;toast('Membaca file format…');try{await erMuatZip()}catch(x){alert('Pustaka ZIP gagal dimuat. Sambungkan internet lalu coba lagi.');return}
     const bad=[];for(const fi of fl){try{const f=await erParse(await fi.arrayBuffer(),fi.name);ER.files=ER.files.filter(x=>x.name!=f.name);ER.files.push(f);if(fl.length==1)ER.open.add(f.id)}catch(x){bad.push(fi.name+': '+x.message)}}
     ER.files.sort((a,b)=>a.name.localeCompare(b.name));erRender();toast(bad.length?'Sebagian file gagal dibaca':'✓ '+fl.length+' file dibaca');if(bad.length)alert('File berikut tidak bisa dipakai:\n\n'+bad.join('\n'));return}
+  if(t.id=='er-auto'){ER.auto=t.checked;ER.files.forEach(f=>f.over={});erRender();return}
   if(t.id=='er-valid'){ER.valid=t.checked;erRender();return}
   if(ds.erm){const f=erFile(ds.erm);if(f){erAtur(f,+t.value);erRender()}return}
   if(ds.erstd!=null){const f=erFile(ds.erstd);if(f){f.std=Math.max(0,Math.min(100,+t.value||0));f.over={};erRender()}return}
