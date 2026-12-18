@@ -213,9 +213,14 @@ const REF={"bank": {"Pendidikan Agama": {"1": ["Membaca, menulis, Menjelaskan pe
 let D=structuredClone(AWAL);
 let tab='Beranda',mp=0,si=0,jenis='Rapor Akhir',semua=false;
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let dirty=false,tt;const stat=()=>{const s=$('#st'),f=$('#fab');if(s){s.className='chip '+(dirty?'warn':'ok');s.textContent=dirty?'● Belum disimpan':'✓ Tersimpan'}if(f)f.classList.toggle('show',dirty)};
+let dirty=false,tt,rev=0,autoT=null,autoOff=false,autoJam='';const stat=()=>{const s=$('#st'),f=$('#fab');if(s){s.className='chip '+(dirty?'warn':'ok');s.textContent=dirty?(autoOff?'● Belum disimpan (simpan otomatis berhenti)':'● Belum disimpan'):(autoJam?'✓ Tersimpan otomatis '+autoJam:'✓ Tersimpan')}if(f)f.classList.toggle('show',dirty)};
 const toast=t=>{const e=$('#toast');if(!e)return;e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),3200)};
-const save=()=>{dirty=true;stat()};
+const save=()=>{dirty=true;rev++;stat();jadwalAuto()};
+/* Simpan otomatis: 60 detik setelah perubahan terakhir, hanya menyimpan Data Rapor (ringan).
+   Tab Nilai & Leger di spreadsheet diperbarui saat guru menekan tombol Simpan. */
+const AUTO_MS=60000;
+function jadwalAuto(){clearTimeout(autoT);if(autoOff||!USER)return;autoT=setTimeout(simpanOto,AUTO_MS)}
+function simpanOto(){if(!dirty||autoOff||!USER)return;if(menyimpan)return jadwalAuto();simpanServer(false,true)}
 const simpan=()=>simpanServer(false);
 const SV='<button class="p sv">💾 Simpan</button>';
 const inp=(p,v,x='')=>`<input data-p="${p}" value="${esc(v)}" ${x}>`,area=(p,v)=>`<textarea rows="3" data-p="${p}">${esc(v)}</textarea>`;
@@ -553,7 +558,7 @@ async function muatKelas(k){
   const mapel=sv.mapel||structuredClone(AWAL.mapel);
   D={sek:Object.assign(structuredClone(AWAL.sek),sv.sek||{},{Kelas:r.romawi,Fase:r.fase,'Wali Kelas':r.wali.nama||'','NIP Wali Kelas':r.wali.nip||''}),siswa,mapel,nilai:[],plus:{},akt:sv.akt||structuredClone(AWAL.akt),bobot:sv.bobot,log:sv.log||[]};
   const pm=petaUlang(sv,r.ids);D.nilai=pm.nilai;D.plus=pm.plus;D.orph=pm.orph;
-  si=0;mp=0;dirty=false;tab='Beranda';stat();isiBar(r.kelasList);draw();
+  si=0;mp=0;dirty=false;clearTimeout(autoT);autoOff=false;autoJam='';tab='Beranda';stat();isiBar(r.kelasList);draw();
 }
 function isiBar(kl){
   KLIST=kl||KLIST;const s=$('#kls'),l=$('#kl'),adm=USER&&USER.peran=='Admin'&&KLIST.length>1;
@@ -565,14 +570,14 @@ function bangunData(){
   return{ids:IDS.concat(D.orph||[]),sek:D.sek,mapel:D.mapel,nilai:D.nilai,plus:D.plus,akt:D.akt,bobot:D.bobot,ov,log:D.log||[]};
 }
 let menyimpan=false;
-async function simpanServer(force){
-  if(!USER||menyimpan)return;menyimpan=true;
-  try{flushLog();const r=await apiCall({act:'simpan',token:TOKEN,kelas:KELAS,ver:VER,force:!!force,data:JSON.stringify(bangunData())});
-    if(r.err=='konflik'){menyimpan=false;if(confirm('Data kelas ini sudah diubah oleh '+(r.oleh||'pengguna lain')+(r.pada?' ('+r.pada+')':'')+'.\n\nTekan OK untuk MENIMPA dengan data Anda, atau Batal lalu muat ulang halaman untuk mengambil data terbaru.'))return simpanServer(true);return}
+async function simpanServer(force,oto){
+  if(!USER||menyimpan)return;menyimpan=true;const rv=rev;
+  try{flushLog();const r=await apiCall({act:'simpan',token:TOKEN,kelas:KELAS,ver:VER,force:!!force,ringan:!!oto,data:JSON.stringify(bangunData())});
+    if(r.err=='konflik'){menyimpan=false;if(oto){autoOff=true;stat();toast('Simpan otomatis berhenti: data kelas diubah orang lain. Tekan Simpan untuk melanjutkan.');return}if(confirm('Data kelas ini sudah diubah oleh '+(r.oleh||'pengguna lain')+(r.pada?' ('+r.pada+')':'')+'.\n\nTekan OK untuk MENIMPA dengan data Anda, atau Batal lalu muat ulang halaman untuk mengambil data terbaru.'))return simpanServer(true);return}
     if(r.err=='sesi'){toast(r.msg);return keluar(true)}
-    if(r.err){alert('Gagal menyimpan: '+(r.msg||r.err));return}
-    VER=r.ver;dirty=false;stat();toast('✓ Data berhasil disimpan ke spreadsheet');
-  }catch(e){alert('Tidak bisa terhubung ke server. Data belum tersimpan. Gunakan Simpan Cadangan (menu Simpan & Cadangan) bila perlu.\n\n'+e.message)}
+    if(r.err){if(oto){toast('Simpan otomatis gagal, akan dicoba lagi');jadwalAuto();return}alert('Gagal menyimpan: '+(r.msg||r.err));return}
+    VER=r.ver;dirty=rev!==rv;if(oto)autoJam=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});else{autoOff=false;autoJam=''}stat();if(dirty)jadwalAuto();if(!oto)toast(r.cermin===false?'✓ Data tersimpan, tetapi tab Nilai/Leger belum terbarui (lihat tab Riwayat)':'✓ Data berhasil disimpan ke spreadsheet');
+  }catch(e){if(oto){toast('Simpan otomatis gagal (koneksi), akan dicoba lagi');jadwalAuto();return}alert('Tidak bisa terhubung ke server. Data belum tersimpan. Gunakan Simpan Cadangan (menu Simpan & Cadangan) bila perlu.\n\n'+e.message)}
   finally{menyimpan=false}
 }
 async function masuk(){
