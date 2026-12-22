@@ -13,3 +13,8 @@ nav .mn .mi svg{width:21px;height:21px}
 nav .mn .mi.tutup,nav .mn .mi.sembunyi,nav .mn small.sembunyi{display:none!important}
 nav .mn .nihil{margin:14px 8px;color:#cfeee8;font-size:13px}
 @media (max-width:900px){nav .mn small{margin:6px 0 2px!important}}
+
+.uc .ft-tbl,.uc .ft-hps{position:absolute;width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #fff;cursor:pointer;font-size:13px;line-height:1;box-shadow:0 2px 6px #0004}
+.uc .ft-tbl{background:#0a7f72;color:#fff}
+.uc .ft-hps{width:22px;height:22px;background:#b91c1c;color:#fff;font-size:11px}
+.uc [hidden]{display:none}
