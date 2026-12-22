@@ -1,0 +1,8 @@
+
+html.rr-cetak body{display:block;min-height:0}
+html.rr-cetak header,html.rr-cetak nav,html.rr-cetak #fab,html.rr-cetak #sv,html.rr-cetak .sv{display:none!important}
+html.rr-cetak main{padding:12px 14px 100px}
+html.rr-cetak #bar{display:none;left:auto;right:14px;bottom:10px;padding:0;background:none;border:0;box-shadow:none}
+html.rr-cetak[data-dok="Cetak"] #bar,html.rr-cetak[data-dok="Rekap"] #bar,html.rr-cetak[data-dok="ATS"] #bar{display:flex}
+html.rr-cetak #bar .tl,html.rr-cetak #bar .ac>:not(#xp):not(#xx){display:none!important}
+html.rr-cetak[data-dok="Cetak"] #xp{display:none!important}

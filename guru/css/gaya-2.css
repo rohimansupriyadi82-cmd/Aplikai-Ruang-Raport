@@ -1,0 +1,6 @@
+
+nav .mn small.lipat{display:flex;align-items:center;gap:8px;width:max-content;cursor:pointer;user-select:none}
+nav .mn small.lipat::after{content:"▸";font-size:13px}
+nav .mn small.lipat[aria-expanded="true"]::after{content:"▾"}
+nav .mn small.lipat:focus-visible{outline:2px solid #fff;outline-offset:2px}
+nav .mn .mi.tutup{display:none!important}
