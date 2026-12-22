@@ -1,6 +1,15 @@
 
-nav .mn small.lipat{display:flex;align-items:center;gap:8px;width:max-content;cursor:pointer;user-select:none}
-nav .mn small.lipat::after{content:"▸";font-size:13px}
+nav .mn .cari{display:block;width:100%;box-sizing:border-box;margin:4px 0 8px;padding:9px 12px;border-radius:12px;border:1px solid #ffffff40;background:#ffffff1a;color:#fff;font:500 14px Poppins,"Segoe UI",sans-serif}
+nav .mn .cari::placeholder{color:#cfeee8}
+nav .mn .cari:focus{outline:2px solid #ffd54a;background:#ffffff26}
+nav .mn small{display:flex!important;align-items:center;gap:8px;width:100%;box-sizing:border-box;margin:10px 0 4px!important;padding:6px 8px;background:none;box-shadow:none;border-radius:8px;border-top:1px solid #ffffff1f;color:#ffd66b;font-size:12px;font-weight:700;letter-spacing:1px;user-select:none}
+nav .mn small.lipat{cursor:pointer}
+nav .mn small.lipat:hover{background:#ffffff12}
+nav .mn small.lipat::after{content:attr(data-n) "  ▸";margin-left:auto;font-size:12px;color:#bfe8e0;white-space:pre}
 nav .mn small.lipat[aria-expanded="true"]::after{content:"▾"}
 nav .mn small.lipat:focus-visible{outline:2px solid #fff;outline-offset:2px}
-nav .mn .mi.tutup{display:none!important}
+nav .mn .mi{font-size:14.5px;min-height:36px;margin:2px 0;border-radius:11px}
+nav .mn .mi svg{width:21px;height:21px}
+nav .mn .mi.tutup,nav .mn .mi.sembunyi,nav .mn small.sembunyi{display:none!important}
+nav .mn .nihil{margin:14px 8px;color:#cfeee8;font-size:13px}
+@media (max-width:900px){nav .mn small{margin:6px 0 2px!important}}
