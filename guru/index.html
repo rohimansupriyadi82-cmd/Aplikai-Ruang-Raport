@@ -561,7 +561,7 @@ async function muatKelas(k){
   si=0;mp=0;dirty=false;clearTimeout(autoT);autoOff=false;autoJam='';tab='Beranda';stat();isiBar(r.kelasList);draw();
 }
 function isiBar(kl){
-  KLIST=kl||KLIST;const s=$('#kls'),l=$('#kl'),adm=USER&&USER.peran=='Admin'&&KLIST.length>1;
+  KLIST=kl||KLIST;const s=$('#kls'),l=$('#kl'),adm=USER&&USER.peran!='Wali Kelas'&&KLIST.length>1;
   s.style.display=adm?'':'none';if(adm)s.innerHTML=KLIST.map(k=>`<option ${k==KELAS?'selected':''}>${esc(k)}</option>`).join('');
   l.style.display=adm?'none':'inline-block';l.textContent=KELAS;
 }
@@ -792,4 +792,17 @@ V.DN=()=>{const M=D.mapel[mp],N=Math.max(2,jmlUH(mp)),ks=[...Array(N).keys()],U2
 return `<div class="card bar">${mpSel()}<b>KKTP/KKM ${esc(M.kktp)}</b>${SV}<button id="dn-p">Cetak daftar nilai</button><small>${bbF()} Sikap: A Sangat Baik, B Baik, C Cukup, D Kurang.</small></div><div class="tw"><table class="n2" id="dn"><tr><th>No<th>Nama<th>NISN<th>L/P<th>Tgs 1<th>Tgs 2<th>Tgs 3<th>Rata Tugas${ks.map(k=>`<th>UH ${k+1}`).join('')}<th>Rata UH<th>UTS<th>UAS${U2?'<th>UAS 2':''}<th>Nilai Akhir<th>Sikap<th>Ket.</tr>${D.siswa.map((s,i)=>{const n=nil(mp,i),h=hasil(i),p=`nilai.${mp}.${i}.`;return `<tr data-i="${i}"><td>${i+1}<td style="min-width:170px">${esc(s[0])}<td>${esc(s[1])}<td>${esc(s[2])}${[0,1,2].map(k=>num(p+'g.'+k,n.g[k])).join('')}<td class="c a">${h[0]}${ks.map(k=>num(p+'f.'+k,n.f[k])).join('')}<td class="c b">${h[1]}${num(p+'u',n.u??(avg(n.t)==null?'':fm(avg(n.t))))}${num(p+'s.0',n.s[0])}${U2?num(p+'s.1',n.s[1]):''}<td class="c d">${h[2]}<td>${sel(i,n.k)}<td class="c e">${h[3]}</tr>`}).join('')}</table></div>`};
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.sk!=null){nil(mp,+t.dataset.sk).k=t.value;save();return}const tr=t.closest&&t.closest('#dn tr[data-i]');if(!tr)return;const h=hasil(+tr.dataset.i);['a','b','d','e'].forEach((c,k)=>tr.querySelector('.'+c).textContent=h[k])});
 document.addEventListener('click',e=>{if(e.target.id!='dn-p')return;const c=$('#dn').cloneNode(true);c.querySelectorAll('input,select').forEach(x=>x.replaceWith($('#dn').querySelector(x.dataset.p?`[data-p="${x.dataset.p}"]`:`[data-sk="${x.dataset.sk}"]`).value));const w=open('');if(!w)return alert('Izinkan pop-up untuk mencetak.');w.document.write(`<title>Daftar Nilai</title><style>@page{size:A4 landscape;margin:10mm}body{font:11px Arial}table{width:100%;border-collapse:collapse}th,td{border:1px solid #444;padding:3px;text-align:center}td:nth-child(2){text-align:left}</style><h3 style="text-align:center">DAFTAR NILAI PER-MAPEL - KELAS ${esc(D.sek.Kelas)}</h3><p>Mapel: ${esc(D.mapel[mp].nama)} · Semester: ${esc(D.sek.Semester)} · Tahun Ajaran ${esc(D.sek['Tahun Pelajaran'])} · KKM: ${esc(D.mapel[mp].kktp)}</p>${c.outerHTML}<p>${bbF()}<br>Sikap: A = Sangat Baik, B = Baik, C = Cukup, D = Kurang</p><p>Babelan, ................ <br>Guru Kelas<br><br><br>( ${esc(D.sek['Wali Kelas']||'................')} )</p>`);w.document.close();w.print()});}
+
+/* ===== Peran Guru PAI ===== */
+{const asli=draw,boleh=['Mapel & TP','DN','UH','UTS','SAS','NR','Nilai','Panduan'];
+draw=function(){const peran=USER&&USER.peran,m=D.mapel.findIndex(x=>/agama|\bPAI\b/i.test(x.nama)),pai=peran=='Guru PAI';
+if(pai&&m>=0){mp=m;if(!boleh.includes(tab)){tab='DN';subt=''}}
+const h=asli.apply(this,arguments);
+document.querySelectorAll('[data-t]').forEach(a=>a.style.display=pai&&!boleh.includes(a.dataset.t)?'none':'');
+if(m>=0&&(pai||peran=='Wali Kelas')){
+ document.querySelectorAll('#mp option').forEach(o=>{if(pai&&+o.value!=m)o.remove()});
+ document.querySelectorAll('[data-p],[data-sk],[data-bob],#bb-p').forEach(x=>{const p=x.dataset.p||'',milik=p.startsWith(`nilai.${m}.`)||p.startsWith(`mapel.${m}.`)||(x.dataset.sk!=null&&mp==m);
+  if(pai?!milik:milik){x.disabled=true;x.title=pai?'Diisi wali kelas':'Diisi Guru PAI'}});
+}
+return h};}
 </script></html>

@@ -21,7 +21,6 @@ Data tetap di Google Spreadsheet lewat Apps Script (`Code.gs`, deployment Web Ap
 Repo publik bisa dibaca siapa saja. Jangan simpan PIN atau data pribadi siswa di dalamnya.
 
 ## Server (Apps Script)
-- `Code.gs` asli tetap dipakai, tidak perlu diganti (tidak disertakan di folder ini).
-- Tambahkan file baru `RumusSekolah` di proyek Apps Script, letakkan di bawah Code.gs, lalu tempel isi `apps-script/RumusSekolah.gs`.
+- Ganti isi `Code.gs` dengan `apps-script/Code.gs` (cadangkan yang lama dulu).
 - Deploy > Kelola deployment > pensil > Versi baru.
 - JANGAN unggah file .gs, PIN, atau data siswa ke GitHub.
