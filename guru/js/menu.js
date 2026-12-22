@@ -16,8 +16,8 @@ function atur(){const mn=nv.querySelector('.mn');if(!mn)return;
  if(aktif!==aktifLama){aktifLama=aktif;buka=aktif}
  const c=rapi(q);let ada=0;
  for(const g of grup){const nama=g.h.textContent,cocokGrup=c&&rapi(nama).includes(c),lipat=g.isi.length>1,t=!!c||!lipat||nama===buka;let n=0;
-  g.isi.forEach(b=>{const ok=!c||cocokGrup||rapi(b.textContent).includes(c);if(ok)n++;b.classList.toggle('sembunyi',!ok);b.classList.toggle('tutup',!t)});
-  ada+=n;g.h.classList.toggle('sembunyi',!n);g.h.classList.toggle('lipat',lipat);g.h.dataset.n=g.isi.length;
+  g.isi.forEach(b=>{const boleh=b.style.display!=='none';const ok=boleh&&(!c||cocokGrup||rapi(b.textContent).includes(c));if(ok)n++;b.classList.toggle('sembunyi',!ok);b.classList.toggle('tutup',!t)});
+  ada+=n;g.h.classList.toggle('sembunyi',!n);g.h.classList.toggle('lipat',lipat);g.h.dataset.n=g.isi.filter(b=>b.style.display!=='none').length;
   if(lipat){g.h.tabIndex=0;g.h.setAttribute('role','button');g.h.setAttribute('aria-expanded',t)}}
  mn.querySelector('.nihil').hidden=!!ada}
 const pilih=e=>{const h=e.target.closest('small.lipat');if(!h||q)return;if(e.type==='keydown'){if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault()}buka=buka===h.textContent?'':h.textContent;atur()};

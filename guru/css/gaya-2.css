@@ -18,3 +18,5 @@ nav .mn .nihil{margin:14px 8px;color:#cfeee8;font-size:13px}
 .uc .ft-tbl{background:#0a7f72;color:#fff}
 .uc .ft-hps{width:22px;height:22px;background:#b91c1c;color:#fff;font-size:11px}
 .uc [hidden]{display:none}
+#bar #fotoku img{width:28px;height:28px;margin:-6px 0;border-radius:50%;border:2px solid #fff;object-fit:cover}
+@media (max-width:1600px){#bar .tl{display:none}#bar{justify-content:flex-end}}
