@@ -215,11 +215,15 @@ let tab='Beranda',mp=0,si=0,jenis='Rapor Akhir',semua=false;
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let dirty=false,tt,rev=0,autoT=null,autoOff=false,autoJam='';const stat=()=>{const s=$('#st'),f=$('#fab');if(s){s.className='chip '+(dirty?'warn':'ok');s.textContent=dirty?(autoOff?'● Belum disimpan (simpan otomatis berhenti)':'● Belum disimpan'):(autoJam?'✓ Tersimpan otomatis '+autoJam:'✓ Tersimpan')}if(f)f.classList.toggle('show',dirty)};
 const toast=t=>{const e=$('#toast');if(!e)return;e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),3200)};
-const save=()=>{dirty=true;rev++;stat();jadwalAuto()};
+const DKEY=()=>'rr_draf_'+(USER?USER.nip:'')+'_'+KELAS;
+let drafT=null,drafGagal=false;
+function tulisDraf(){clearTimeout(drafT);if(!dirty||!USER||!KELAS)return;try{localStorage.setItem(DKEY(),JSON.stringify({ver:VER,t:Date.now(),data:bangunData()}))}catch(e){if(!drafGagal){drafGagal=true;toast('Draf di perangkat gagal dibuat. Sering-seringlah menekan Simpan.')}}}
+addEventListener('pagehide',tulisDraf);document.addEventListener('visibilitychange',()=>{if(document.hidden)tulisDraf()});
+const save=()=>{dirty=true;rev++;stat();clearTimeout(drafT);drafT=setTimeout(tulisDraf,400);jadwalAuto()};
 /* Simpan otomatis: 60 detik setelah perubahan terakhir, hanya menyimpan Data Rapor (ringan).
    Tab Nilai & Leger di spreadsheet diperbarui saat guru menekan tombol Simpan. */
 const AUTO_MS=60000;
-function jadwalAuto(){clearTimeout(autoT);if(autoOff||!USER)return;autoT=setTimeout(simpanOto,AUTO_MS)}
+function jadwalAuto(){if(autoT||autoOff||!USER)return;autoT=setTimeout(()=>{autoT=null;simpanOto()},AUTO_MS)}
 function simpanOto(){if(!dirty||autoOff||!USER)return;if(menyimpan)return jadwalAuto();simpanServer(false,true)}
 const simpan=()=>simpanServer(false);
 const SV='<button class="p sv">💾 Simpan</button>';
@@ -549,15 +553,20 @@ function petaUlang(sv,ids){
   return{nilai,plus,orph};
 }
 async function muatKelas(k){
+  tulisDraf();
   const r=await apiCall({act:'muat',token:TOKEN,kelas:k});
   if(r.err){if(r.err=='sesi'){toast(r.msg);return keluar(true)}alert(r.msg||r.err);return}
   let sv={};try{sv=r.data?JSON.parse(r.data):{}}catch(e){alert('Data tersimpan rusak untuk '+r.kelas+'. Hubungi admin.');return}
-  KELAS=r.kelas;VER=r.ver||'';IDS=r.ids;BASE=structuredClone(r.siswa);
+  KELAS=r.kelas;VER=r.ver||'';IDS=r.ids;
+  let dr=null;try{dr=JSON.parse(localStorage.getItem(DKEY()))}catch(e){}
+  if(dr&&!confirm('Ada ketikan yang belum tersimpan ('+new Date(dr.t).toLocaleString('id-ID')+').\n\nOK = pulihkan. Batal = buang.')){try{localStorage.removeItem(DKEY())}catch(e){}dr=null}
+  if(dr){sv=dr.data;VER=dr.ver}
+BASE=structuredClone(r.siswa);
   const siswa=r.siswa,ov=sv.ov||{};siswa.forEach((s,i)=>{const o=ov[r.ids[i]];if(o)for(const f in o)s[f]=o[f]});
   const mapel=sv.mapel||structuredClone(AWAL.mapel);
   D={sek:Object.assign(structuredClone(AWAL.sek),sv.sek||{},{Kelas:r.romawi,Fase:r.fase,'Wali Kelas':r.wali.nama||'','NIP Wali Kelas':r.wali.nip||''}),siswa,mapel,nilai:[],plus:{},akt:sv.akt||structuredClone(AWAL.akt),bobot:sv.bobot,log:sv.log||[]};
   const pm=petaUlang(sv,r.ids);D.nilai=pm.nilai;D.plus=pm.plus;D.orph=pm.orph;
-  si=0;mp=0;dirty=false;clearTimeout(autoT);autoOff=false;autoJam='';tab='Beranda';stat();isiBar(r.kelasList);draw();
+  si=0;mp=0;dirty=false;clearTimeout(autoT);autoT=null;autoOff=false;autoJam='';tab='Beranda';stat();isiBar(r.kelasList);draw();if(dr)save();
 }
 function isiBar(kl){
   KLIST=kl||KLIST;const s=$('#kls'),l=$('#kl'),adm=USER&&USER.peran!='Wali Kelas'&&KLIST.length>1;
@@ -573,9 +582,9 @@ async function simpanServer(force,oto){
   if(!USER||menyimpan)return;menyimpan=true;const rv=rev;
   try{flushLog();const r=await apiCall({act:'simpan',token:TOKEN,kelas:KELAS,ver:VER,force:!!force,ringan:!!oto,data:JSON.stringify(bangunData())});
     if(r.err=='konflik'){menyimpan=false;if(oto){autoOff=true;stat();toast('Simpan otomatis berhenti: data kelas diubah orang lain. Tekan Simpan untuk melanjutkan.');return}if(confirm('Data kelas ini sudah diubah oleh '+(r.oleh||'pengguna lain')+(r.pada?' ('+r.pada+')':'')+'.\n\nTekan OK untuk MENIMPA dengan data Anda, atau Batal lalu muat ulang halaman untuk mengambil data terbaru.'))return simpanServer(true);return}
-    if(r.err=='sesi'){toast(r.msg);return keluar(true)}
+    if(r.err=='sesi'){tulisDraf();TOKEN='';lgShow();lgMsg('Sesi berakhir. Masukkan PIN lagi, ketikan Anda masih ada.');return}
     if(r.err){if(oto){toast('Simpan otomatis gagal, akan dicoba lagi');jadwalAuto();return}alert('Gagal menyimpan: '+(r.msg||r.err));return}
-    VER=r.ver;dirty=rev!==rv;if(oto)autoJam=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});else{autoOff=false;autoJam=''}stat();if(dirty)jadwalAuto();if(!oto)toast(r.cermin===false?'✓ Data tersimpan, tetapi tab Nilai/Leger belum terbarui (lihat tab Riwayat)':'✓ Data berhasil disimpan ke spreadsheet');
+    VER=r.ver;dirty=rev!==rv;if(dirty)tulisDraf();else{clearTimeout(drafT);try{localStorage.removeItem(DKEY())}catch(e){}}if(oto)autoJam=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});else{autoOff=false;autoJam=''}stat();if(dirty)jadwalAuto();if(!oto)toast(r.cermin===false?'✓ Data tersimpan, tetapi tab Nilai/Leger belum terbarui (lihat tab Riwayat)':'✓ Data berhasil disimpan ke spreadsheet');
   }catch(e){if(oto){toast('Simpan otomatis gagal (koneksi), akan dicoba lagi');jadwalAuto();return}alert('Tidak bisa terhubung ke server. Data belum tersimpan. Gunakan Simpan Cadangan (menu Simpan & Cadangan) bila perlu.\n\n'+e.message)}
   finally{menyimpan=false}
 }
@@ -585,7 +594,9 @@ async function masuk(){
   lgMsg('');if(!nip||!pin)return lgMsg('NIP dan PIN wajib diisi.');
   b.disabled=true;b.textContent='Memeriksa…';
   try{const r=await apiCall({act:'login',nip,pin});if(r.err)return lgMsg(r.msg||r.err);
+    const lanjut=dirty&&USER&&USER.nip===r.user.nip;if(!lanjut){tulisDraf();dirty=false}
     TOKEN=r.token;USER=r.user;try{sessionStorage.setItem('rr_tok',TOKEN)}catch(e){}
+    if(lanjut){$('#lg-pin').value='';lgHide();autoOff=false;simpan();return}
     $('#lg-pin').value='';b.textContent='Memuat data…';await muatKelas(r.user.peran=='Admin'?'':r.user.kelas);lgHide();
   }catch(e){lgMsg(e.message)}finally{b.disabled=false;b.textContent='Masuk'}
 }
