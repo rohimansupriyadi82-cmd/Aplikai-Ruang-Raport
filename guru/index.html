@@ -3187,3 +3187,22 @@ if(window!==window.parent){const atas=[];for(let w=window;w!==w.parent;){w=w.par
 addEventListener('message',e=>{const t=e.data&&e.data.rrToken;if(!t||!atas.includes(e.source)||t===TOKEN)return;try{sessionStorage.setItem('rr_tok',t)}catch(x){return}location.reload()});
 atas.forEach(w=>w.postMessage('rr-siap','*'))}
 </script>
+<style>
+nav .mn small.lipat{display:flex;align-items:center;gap:8px;width:max-content;cursor:pointer;user-select:none}
+nav .mn small.lipat::after{content:"▸";font-size:13px}
+nav .mn small.lipat[aria-expanded="true"]::after{content:"▾"}
+nav .mn small.lipat:focus-visible{outline:2px solid #fff;outline-offset:2px}
+nav .mn .mi.tutup{display:none!important}
+</style>
+<script>
+/* Menu berkelompok: hanya mengatur tampil/sembunyi, tidak mengubah fitur atau rumus */
+(()=>{const nv=document.getElementById('nav');let buka='',aktifLama='';
+function atur(){const mn=nv.querySelector('.mn');if(!mn)return;const grup=[];
+for(const el of mn.children){if(el.tagName==='SMALL')grup.push({h:el,isi:[]});else if(grup.length)grup[grup.length-1].isi.push(el)}
+const on=grup.find(g=>g.isi.some(b=>b.classList.contains('on')));const aktif=on?on.h.textContent:'';
+if(aktif!==aktifLama){aktifLama=aktif;buka=aktif}
+for(const g of grup){if(g.isi.length<2)continue;const t=g.h.textContent===buka;g.h.classList.add('lipat');g.h.tabIndex=0;g.h.setAttribute('role','button');g.h.setAttribute('aria-expanded',t);g.isi.forEach(b=>b.classList.toggle('tutup',!t))}}
+const pilih=e=>{const h=e.target.closest('small.lipat');if(!h)return;if(e.type==='keydown'){if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault()}buka=buka===h.textContent?'':h.textContent;atur()};
+nv.addEventListener('click',pilih);nv.addEventListener('keydown',pilih);
+new MutationObserver(atur).observe(nv,{childList:true});atur()})();
+</script>
