@@ -2,7 +2,7 @@
 /* Mode cetak untuk Panel Admin (?cetak=1): hanya tampilan, tidak mengubah data atau rumus */
 if(window!==window.parent&&new URLSearchParams(location.search).get('cetak')==='1'){(()=>{
 document.documentElement.classList.add('rr-cetak');
-const BOLEH=['Cetak','Rekap','ATS','CP','CS'],atas=[];for(let w=window;w!==w.parent;){w=w.parent;atas.push(w)}
+const BOLEH=['Cetak','Rekap','ATS','CP','CS','Label'],atas=[];for(let w=window;w!==w.parent;){w=w.parent;atas.push(w)}
 let mau={kelas:'',tab:'Cetak'},sibuk=false,baru=true;
 async function terap(){if(sibuk||!baru||!USER||!KELAS||!IDS.length||!$('#m').innerHTML)return;sibuk=true;baru=false;const m=mau;
  try{if(m.kelas&&m.kelas!==KELAS&&KLIST.includes(m.kelas)){const p=$('#pil');if(p){p.value='semua';p.dispatchEvent(new Event('change',{bubbles:true}))}await muatKelas(m.kelas)}
