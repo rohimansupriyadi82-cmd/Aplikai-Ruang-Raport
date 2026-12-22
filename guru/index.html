@@ -3182,3 +3182,8 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.cf){put
 document.addEventListener('click',e=>{const t=e.target;if(t.id=='ctk')cetak();if(t.id=='xlr')rekap();if(t.dataset&&t.dataset.del){put(t.dataset.del,null);draw()}});
 })();
 </script>
+<script>
+if(window!==window.parent){const atas=[];for(let w=window;w!==w.parent;){w=w.parent;atas.push(w)}
+addEventListener('message',e=>{const t=e.data&&e.data.rrToken;if(!t||!atas.includes(e.source)||t===TOKEN)return;try{sessionStorage.setItem('rr_tok',t)}catch(x){return}location.reload()});
+atas.forEach(w=>w.postMessage('rr-siap','*'))}
+</script>
