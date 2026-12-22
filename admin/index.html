@@ -190,9 +190,20 @@ if(!API)$('#lu').hidden=false;$('#lb').onclick=masuk;$('#lg').onkeydown=e=>{if(e
  $('#ey').onclick=()=>{const p=$('#lp'),t=p.type=='password';p.type=t?'text':'password';$('#ey').textContent=t?'🙈':'👁'};
  $('#lg').addEventListener('keyup',e=>{if(e.getModifierState)$('#cp').hidden=!e.getModifierState('CapsLock')})})();
 (async()=>{if(TOK&&API)try{const r=await call('sesi');if(r.user&&r.user.peran=='Admin'){U=r.user;start()}}catch(e){}})();
-PG.cetak=async()=>{let u='../guru/index.html';try{u=localStorage.getItem('rr_guru')||u}catch(e){}
-$('#m').innerHTML=`<div class="card"><h2>Cetak Dokumen</h2><p>Pilih kelas di halaman di bawah, lalu buka <b>Cetak Rapor</b>, <b>Cetak Pelengkap</b>, atau <b>Cetak Sertifikat</b>. Jangan tekan Keluar di dalamnya, karena sesi admin ikut berakhir.</p><label>Alamat halaman guru<br><input id="gu" style="width:100%" value="${esc(u)}"></label> <button class="pr" id="gb">Muat halaman</button></div><iframe id="gf" title="Cetak dokumen" style="width:100%;height:85vh;border:0;margin-top:12px"></iframe>`;
-const muat=()=>{$('#gf').src=$('#gu').value.trim()};$('#gb').onclick=()=>{try{localStorage.setItem('rr_guru',$('#gu').value.trim())}catch(e){}muat()};muat()};
-addEventListener('message',e=>{const f=document.getElementById('gf');if(!f||e.data!=='rr-siap'||!TOK)return;
-for(let w=e.source;w;w=w.parent){if(w===f.contentWindow){e.source.postMessage({rrToken:TOK},'*');return}if(w===w.parent)return}});
+/* ===== CETAK DOKUMEN ===== */
+const DOK=[['Cetak','🖨️ Rapor'],['Rekap','🏆 Leger SAS'],['ATS','📄 Leger ATS'],['CP','📎 Pelengkap'],['CS','🎖️ Sertifikat']];
+let CK='',CT='Cetak',CW=0;
+const guruUrl=()=>{let u='../guru/index.html';try{u=localStorage.getItem('rr_guru')||u}catch(e){}return u};
+const cetakKirim=()=>{const f=$('#cf');if(!f)return;const kirim=w=>{w.postMessage({rrCetak:{kelas:CK,tab:CT}},'*');for(let i=0;i<w.length;i++)kirim(w[i])};kirim(f.contentWindow)};
+const cetakStatus=t=>{const e=$('#cs');if(e){e.textContent=t;e.hidden=!t}};
+const cetakTunggu=()=>{clearTimeout(CW);cetakStatus('⏳ Menyiapkan dokumen…');CW=setTimeout(()=>cetakStatus('⚠️ Halaman cetak belum merespons. Pastikan guru/index.html sudah diganti dengan versi terbaru, lalu buka menu ini lagi.'),25000)};
+PG.cetak=async()=>{if(!R)await ringkas();if(pg!=='cetak')return;const kl=R.kelas.map(x=>x.kelas);if(!kl.length){$('#m').innerHTML=head('Cetak Dokumen','Belum ada kelas.');return}if(!kl.includes(CK))CK=kl[0];
+ const u=guruUrl();
+ $('#m').innerHTML=head('Cetak Dokumen','Pilih kelas dan jenis dokumen.',`<label><b>Kelas</b> <select id="ck">${kl.map(k=>`<option value="${esc(k)}" ${k==CK?'selected':''}>${esc(nk(k))}</option>`).join('')}</select></label>`)+`<div class="tb">${DOK.map(d=>`<button data-doc="${d[0]}" class="${d[0]==CT?'on':''}">${d[1]}</button>`).join('')}</div><p id="cs" style="margin:0 0 8px;color:var(--mut)"></p><iframe id="cf" title="Pratinjau cetak" style="width:100%;height:calc(100vh - 185px);min-height:560px;border:1px solid var(--ln);border-radius:16px;background:#fff"></iframe>`;
+ $('#ck').onchange=e=>{CK=e.target.value;cetakTunggu();cetakKirim()};
+ cetakTunggu();$('#cf').src=u+(u.includes('?')?'&':'?')+'cetak=1'};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-doc]');if(!b)return;CT=b.dataset.doc;document.querySelectorAll('[data-doc]').forEach(x=>x.classList.toggle('on',x===b));cetakTunggu();cetakKirim()});
+addEventListener('message',e=>{const f=$('#cf');if(!f||!e.data)return;let dari=false;for(let w=e.source;w;w=w.parent){if(w===f.contentWindow){dari=true;break}if(w===w.parent)break}if(!dari)return;
+ if(e.data==='rr-siap'&&TOK){e.source.postMessage({rrToken:TOK},'*');e.source.postMessage({rrCetak:{kelas:CK,tab:CT}},'*')}
+ else if(e.data.rrCetakSiap){const s=e.data.rrCetakSiap;if(s.kelas===CK&&s.tab===CT){clearTimeout(CW);cetakStatus('')}}});
 </script></body></html>
