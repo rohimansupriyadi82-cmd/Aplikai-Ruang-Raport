@@ -355,7 +355,7 @@ document.addEventListener('input',e=>{const p=e.target.dataset.p;if(!p)return;if
 document.addEventListener('change',e=>{const k=+e.target.dataset.ko;if(!k)return;const x=D.plus[si],s=new Set(tanda(si));e.target.checked?s.add(k):s.delete(k);x.ko=[...s];const t=REF.dim.filter(d=>s.has(d[0])).map(d=>`sudah ${REF.kata[d[3]]} dalam ${d[4]}`);x.kok=t.length?'Ananda '+t.join(', ')+'.':'';$(`[data-p="plus.${si}.kok"]`).value=x.kok;save()});
 document.addEventListener('click',e=>{const q=e.target.dataset.muat;if(!q)return;const [m,s]=q.split('.').map(Number);if(!confirm('Ganti TP mapel ini? Periksa kembali nilai per TP setelahnya.'))return;const b=REF.bank[AWAL.mapel[m].nama][s];D.mapel[m].tp=Array.from({length:10},(_,k)=>b[k]||'');save();draw()});
 document.addEventListener('paste',e=>{const t=e.target,txt=e.clipboardData.getData('text');if(!t.dataset.p||t.tagName!='INPUT'||!/[\t\n]/.test(txt.trim()))return;e.preventDefault();const td=t.closest('td'),tr=td.parentNode,tb=tr.parentNode;
-txt.replace(/\r/g,'').replace(/\n$/,'').split('\n').forEach((line,y)=>line.split('\t').forEach((v,x)=>{const c=tb.rows[tr.rowIndex+y]?.cells[td.cellIndex+x]?.querySelector('input');if(c){c.value=v;set(c.dataset.p,c.value)}}));save();draw()});
+txt.replace(/\r/g,'').replace(/\n$/,'').split('\n').forEach((line,y)=>line.split('\t').forEach((v,x)=>{const c=tb.rows[tr.rowIndex+y]?.cells[td.cellIndex+x]?.querySelector('input');if(c){if(c.dataset.p.startsWith('nilai.')){const u=v.trim().replace(',','.');if(u!==''&&isNaN(+u))return;v=u===''?'':String(Math.min(100,Math.max(0,+u)))}c.value=v;set(c.dataset.p,c.value)}}));save();draw()});
 document.addEventListener('change',e=>{const t=e.target;if(t.id=='mp')mp=+t.value;else if(t.id=='si')si=+t.value;else if(t.id=='jn')jenis=t.value;else if(t.id=='all')semua=t.checked;else if(t.id=='rs'){t.files[0].text().then(x=>{try{const d=JSON.parse(x);if(!d.siswa||!d.mapel)throw 0;if(d.siswa.length!=D.siswa.length)throw 0;D.mapel=d.mapel;D.nilai=d.nilai;D.plus=d.plus;D.akt=d.akt||D.akt;if(d.bobot)D.bobot=d.bobot;si=0;save();draw()}catch(e){alert('File cadangan tidak valid')}});return}else return;draw()});
 document.addEventListener('click',e=>{const t0=e.target.closest('[data-t]'),t=t0||e.target;if(t0){nav(t0)}else if(t.id=='add'){alert('Daftar siswa mengikuti tab Daftar Peserta Didik di spreadsheet. Tambah atau ubah siswa di sana.')}else if(t.id=='bk')unduh('cadangan-rapor.json',JSON.stringify(D));else if(t.id=='rst'&&confirm('Semua perubahan akan dihapus. Lanjutkan?')){muatKelas(KELAS)}else if(t.id=='csv')unduh('rekap-nilai.csv','\ufeff'+[...$('#rk').rows].map(x=>[...x.cells].map(c=>'"'+c.textContent.replace(/"/g,'""')+'"').join(';')).join('\n'))});
 /* ===== MENU NILAI: SUMATIF LINGKUP MATERI (UH), UTS, SAS & NILAI RAPOR ===== */
@@ -367,7 +367,7 @@ const NIL_ATTR='type="number" min="0" max="100" step="any"';
 V.UH=function(){const M=D.mapel[mp],K=+M.kktp,N=jmlUH(mp),ks=Array.from({length:N},(_,k)=>k);
 return `<div class="card bar">${mpSel()}<b>KKTP ${esc(M.kktp)}</b>${SV}<button data-uh="1" ${N>=10?'disabled':''}>＋ Kolom UH</button><button data-uh="-1" ${N<=1?'disabled':''}>－ Kolom UH</button><small>UH ke-n terhubung ke TP ke-n (arahkan kursor ke judul kolom). Nilai merah = di bawah KKTP. Salin blok dari Excel lalu tempel pada kotak pertama; Enter = pindah ke siswa berikutnya.</small></div>
 <div class="tw"><table class="n2"><tr><th>No<th>Nama${ks.map(k=>`<th title="${esc(M.tp[k]||'Belum ada TP untuk UH ini')}">UH ${k+1}`).join('')}<th>Rata-rata UH</tr>${D.siswa.map((s,i)=>{const n=nil(mp,i);return `<tr><td>${i+1}<td style="min-width:170px">${esc(s[0])}${ks.map(k=>`<td>${inp(`nilai.${mp}.${i}.f.${k}`,n.f[k],`${NIL_ATTR} class="${loc(n.f[k],K)}"`)}`).join('')}<td class="c hv" id="ua${i}">${fm(nUH(mp,i))}</tr>`}).join('')}</table></div>`};
-const matriks=jn=>{const U=jn=='UTS',fn=U?nUTS:nSAS,w=BOB(),tot=w.uh+w.uts+w.sas,pc=tot?Math.round((U?w.uts:w.sas)/tot*1000)/10:0;
+const matriks=jn=>{const U=jn=='UTS',fn=U?nUTS:nSAS,w=BOB(),tot=w.tgs+w.uh+w.uts+w.sas,pc=tot?Math.round((U?w.uts:w.sas)/tot*1000)/10:0;
 return `<div class="card bar"><b>${U?'Ulangan Tengah Semester (UTS)':'Ulangan Akhir Semester (UAS / SAS)'}</b>${SV}<small>Bobot ${jn} dalam Nilai Rapor: <b>${fm(pc)}%</b> (atur di menu Nilai Rapor). Satu nilai ${jn} untuk tiap mapel. Nilai merah = di bawah KKTP mapel. Salin blok dari Excel lalu tempel pada kotak pertama; Enter = pindah ke siswa berikutnya.</small></div>
 <div class="tw"><table class="n2"><tr><th>No<th>Nama${D.mapel.map(M=>`<th title="KKTP ${esc(M.kktp)}" style="min-width:92px;font-size:12px;line-height:1.25">${esc(M.nama)}<br><small>KKTP ${esc(M.kktp)}</small>`).join('')}<th>Rata-rata</tr>${D.siswa.map((s,i)=>`<tr><td>${i+1}<td style="min-width:170px">${esc(s[0])}${D.mapel.map((M,m)=>{const n=nil(m,i),v=U?n.u:n.s[0],lg=U&&(v===''||v==null)?avg(n.t):null;return `<td>${inp(U?`nilai.${m}.${i}.u`:`nilai.${m}.${i}.s.0`,v,`${NIL_ATTR} class="${loc(v,+M.kktp)}"${lg!=null?` placeholder="${Math.round(lg)}" title="Nilai ATS lama (rata-rata per TP) dipakai sampai UTS diisi"`:''}`)}`}).join('')}<td class="c hv" id="rm${i}">${fm(avg(D.mapel.map((_,m)=>fn(m,i))))}</tr>`).join('')}</table></div>${U?'':'<p><small>Bila ada nilai SAS 2 (data lama dari menu Input Nilai per TP), nilainya tetap dirata-ratakan dengan SAS.</small></p>'}`};
 V.UTS=()=>matriks('UTS');V.SAS=()=>matriks('SAS');
@@ -384,7 +384,7 @@ return `<div class="card"><h3>Kesiapan Nilai Rapor per Mapel</h3><div class="tw"
 V.NR=function(){const {w,tot,pc}=bbInfo(),cur=bbPre();
 return `<div class="card"><h3>Cara Menghitung Nilai Rapor</h3><div class="bar"><label>Pilihan bobot <select id="bb-p">${PRE.map((p,k)=>`<option value="${p[1].join(',')}" ${k==cur?'selected':''}>${p[0]}</option>`).join('')}<option value="" ${cur<0?'selected':''}>Kustom (atur sendiri)</option></select></label>${[['tgs','Tugas'],['uh','Ulangan Harian (UH)'],['uts','UTS'],['sas','UAS']].map(([k,l])=>`<label>Bobot ${l} <input type="number" min="0" step="any" data-bob="${k}" value="${fm(w[k])}" style="width:84px"> <small id="bb-${k}">= ${fm(pc(k))}%</small></label>`).join('')}</div>
 <p><small id="bb-f">${bbF()}</small></p></div><div id="nr-dyn">${nrDyn()}</div>`};
-{const _pd=V.Panduan;V.Panduan=()=>_pd()+`<div class="card"><h3>Cara Nilai Rapor Dihitung</h3><p><b>Aturan sekolah:</b> Nilai Akhir = Tugas 30% + UH 20% + UTS 20% + UAS 30%. Isi Tugas 1–3 dan Sikap di menu <b>Daftar Nilai & Tugas</b>.</p><ol><li><b>Ulangan Harian (UH)</b>: input per mapel, UH ke-n terhubung ke TP ke-n. Rata-rata UH = rata-rata semua UH yang terisi.<li><b>UTS</b> dan <b>SAS</b>: satu nilai per mapel, diinput sekaligus untuk semua mapel dalam satu tabel.<li><b>Nilai Rapor</b>: Nilai Akhir = rata-rata UH, UTS, dan SAS dengan bobot yang Anda pilih di menu Nilai Rapor, lalu dibulatkan. Komponen yang belum diisi tidak dihitung.<li>Nilai Rapor langsung dipakai di Leger SAS, Cetak Rapor, dan Excel F4. Menu Input Nilai per TP tetap tersedia dan memakai data yang sama.</ol></div>`}
+{const _pd=V.Panduan;V.Panduan=()=>_pd()+`<div class="card"><h3>Cara Nilai Rapor Dihitung</h3><p><b>Aturan sekolah:</b> Nilai Akhir = Tugas 30% + UH 20% + UTS 20% + UAS 30%. Isi Tugas 1–3 dan Sikap di menu <b>Daftar Nilai & Tugas</b>.</p><ol><li><b>Ulangan Harian (UH)</b>: input per mapel, UH ke-n terhubung ke TP ke-n. Rata-rata UH = rata-rata semua UH yang terisi.<li><b>UTS</b> dan <b>SAS</b>: satu nilai per mapel, diinput sekaligus untuk semua mapel dalam satu tabel.<li><b>Nilai Rapor</b>: Nilai Akhir = rata-rata Tugas, UH, UTS, dan SAS dengan bobot yang Anda pilih di menu Nilai Rapor, lalu dibulatkan. Komponen yang belum diisi tidak dihitung.<li>Nilai Rapor langsung dipakai di Leger SAS, Cetak Rapor, dan Excel F4. Menu Input Nilai per TP tetap tersedia dan memakai data yang sama.</ol></div>`}
 function liveN(m,i,ev){const M=D.mapel[m];if(!M)return;const K=+M.kktp,put=(id,v)=>{const x=$('#'+id);if(x)x.textContent=v};
  if(tab=='UH')put('ua'+i,fm(nUH(m,i)));else if(tab=='UTS'||tab=='SAS'){const f=tab=='UTS'?nUTS:nSAS;put('rm'+i,fm(avg(D.mapel.map((_,k)=>f(k,i)))))}
  const t=ev&&ev.target;if(t&&t.type=='number')t.classList.toggle('lo',t.value!==''&&+t.value<K)}
@@ -394,13 +394,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-uh]');
  const g=e.target.closest('[data-mpgo]');if(g){mp=+g.dataset.mpgo;draw();const ts=document.querySelectorAll('#m .tw');if(ts.length)ts[ts.length-1].scrollIntoView({behavior:'smooth',block:'start'})}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id=='bb-p'&&t.value!==''){const [g,a,b,c]=t.value.split(',').map(Number);D.bobot={tgs:g,uh:a,uts:b,sas:c};save();draw()}});
 document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.bob)return;const g=k=>Math.max(0,parseFloat($(`[data-bob="${k}"]`).value)||0);D.bobot={tgs:g('tgs'),uh:g('uh'),uts:g('uts'),sas:g('sas')};save();const {pc}=bbInfo();
- ['uh','uts','sas'].forEach(k=>{const x=$('#bb-'+k);if(x)x.textContent='= '+fm(pc(k))+'%'});const f=$('#bb-f');if(f)f.innerHTML=bbF();const d=$('#nr-dyn');if(d)d.innerHTML=nrDyn();const p=$('#bb-p'),c=bbPre();if(p)p.value=c<0?'':PRE[c][1].join(',')});
+ ['tgs','uh','uts','sas'].forEach(k=>{const x=$('#bb-'+k);if(x)x.textContent='= '+fm(pc(k))+'%'});const f=$('#bb-f');if(f)f.innerHTML=bbF();const d=$('#nr-dyn');if(d)d.innerHTML=nrDyn();const p=$('#bb-p'),c=bbPre();if(p)p.value=c<0?'':PRE[c][1].join(',')});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!='Enter'||!t.matches||!t.matches('input[data-p^="nilai."]'))return;const td=t.closest('td'),tr=td&&td.parentNode;if(!tr)return;
  const nx=tr.parentNode.rows[tr.sectionRowIndex+(e.shiftKey?-1:1)],c=nx&&nx.cells[td.cellIndex]&&nx.cells[td.cellIndex].querySelector('input');if(c){e.preventDefault();c.focus();c.select()}});
 {const _lap=lap;lap=function(t){const M=D.mapel[mp];
  if(t=='UH'){const N=jmlUH(mp),ks=[...Array(N).keys()];return{judul:'Ulangan Harian (UH) '+M.nama,land:1,html:kop('DAFTAR NILAI SUMATIF LINGKUP MATERI (UH) '+esc(M.nama.toUpperCase()))+`<p>KKTP: <b>${esc(M.kktp)}</b></p><table class="lg"><tr><th>No<th>Nama${ks.map(k=>`<th>UH ${k+1}`).join('')}<th>Rata-rata</tr>${D.siswa.map((s,i)=>`<tr><td class="c">${i+1}<td>${esc(s[0])}${ks.map(k=>`<td class="c">${esc(nil(mp,i).f[k]??'')}`).join('')}<td class="c"><b>${fm(nUH(mp,i))}</b></tr>`).join('')}</table>`+tgl()}}
  if(t=='UTS'||t=='SAS'){const U=t=='UTS',fn=U?nUTS:nSAS;return{judul:U?'Daftar Nilai UTS':'Daftar Nilai SAS',land:1,html:kop(U?'DAFTAR NILAI ULANGAN TENGAH SEMESTER (UTS)':'DAFTAR NILAI ULANGAN AKHIR SEMESTER (SAS)')+`<table class="lg lgf"><tr><th>No<th>Nama${D.mapel.map(X=>vh(X.nama)).join('')}${vh('Rata-rata')}</tr>${D.siswa.map((s,i)=>`<tr><td class="c">${i+1}<td>${esc(s[0])}${D.mapel.map((_,m)=>`<td class="c">${fm(fn(m,i))}`).join('')}<td class="c"><b>${fm(avg(D.mapel.map((_,m)=>fn(m,i))))}</b></tr>`).join('')}</table>`+tgl()}}
- if(t=='NR'){const w=BOB(),tot=w.uh+w.uts+w.sas,pc=k=>tot?fm(Math.round(w[k]/tot*1000)/10):'0',K=+M.kktp;return{judul:'Nilai Rapor '+M.nama,land:0,html:kop('DAFTAR NILAI RAPOR '+esc(M.nama.toUpperCase()))+`<p>KKTP: <b>${esc(M.kktp)}</b> &nbsp;|&nbsp; Bobot: UH ${pc('uh')}%, UTS ${pc('uts')}%, SAS ${pc('sas')}%</p><table class="lg"><tr><th>No<th>Nama<th>Rata-rata UH<th>UTS<th>SAS<th>Nilai Akhir<th>Nilai Rapor<th>Keterangan</tr>${D.siswa.map((s,i)=>{const v=r(akhir(mp,i));return`<tr><td class="c">${i+1}<td>${esc(s[0])}<td class="c">${fm(nUH(mp,i))}<td class="c">${fm(nUTS(mp,i))}<td class="c">${fm(nSAS(mp,i))}<td class="c">${fm(akhir(mp,i))}<td class="c"><b>${v}</b><td class="c">${v===''?'':v>=K?'Tuntas':'Belum tuntas'}</tr>`}).join('')}</table>`+tgl()}}
+ if(t=='NR'){const w=BOB(),tot=w.tgs+w.uh+w.uts+w.sas,pc=k=>tot?fm(Math.round(w[k]/tot*1000)/10):'0',K=+M.kktp;return{judul:'Nilai Rapor '+M.nama,land:0,html:kop('DAFTAR NILAI RAPOR '+esc(M.nama.toUpperCase()))+`<p>KKTP: <b>${esc(M.kktp)}</b> &nbsp;|&nbsp; Bobot: Tugas ${pc('tgs')}%, UH ${pc('uh')}%, UTS ${pc('uts')}%, SAS ${pc('sas')}%</p><table class="lg"><tr><th>No<th>Nama<th>Rata Tugas<th>Rata-rata UH<th>UTS<th>SAS<th>Nilai Akhir<th>Nilai Rapor<th>Keterangan</tr>${D.siswa.map((s,i)=>{const v=r(akhir(mp,i));return`<tr><td class="c">${i+1}<td>${esc(s[0])}<td class="c">${fm(nTG(mp,i))}<td class="c">${fm(nUH(mp,i))}<td class="c">${fm(nUTS(mp,i))}<td class="c">${fm(nSAS(mp,i))}<td class="c">${fm(akhir(mp,i))}<td class="c"><b>${v}</b><td class="c">${v===''?'':v>=K?'Tuntas':'Belum tuntas'}</tr>`}).join('')}</table>`+tgl()}}
  return _lap(t)}}
 
 /* ===== SIMPAN, EKSPOR PDF F4 & EXCEL F4 ===== */
@@ -436,7 +436,7 @@ mg=(ws,rg,val,fn)=>{if(rg.includes(':'))ws.mergeCells(rg);const [a,b=a]=rg.split
 ps=(ws,land,o={})=>{ws.pageSetup={paperSize:14,orientation:land?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:o.fh||0,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2},horizontalCentered:true};if(o.rows)ws.pageSetup.printTitlesRow=o.rows;if(o.area)ws.pageSetup.printArea=o.area},
 head=(ws,t,last)=>{mg(ws,`A1:${last}1`,t,c=>{c.font={name:'Arial',size:13,bold:true,color:{argb:'FF0B3B3A'}};c.alignment={horizontal:'center',vertical:'middle'}});ws.getRow(1).height=24;mg(ws,`A2:${last}2`,fx(`SEKOLAH!$B$4&" · Kelas "&SEKOLAH!$B$8&" · Semester "&SEKOLAH!$B$10&" · TP "&SEKOLAH!$B$15`,`${S['Nama Sekolah']} · Kelas ${S['Kelas']} · Semester ${S['Semester']} · TP ${S['Tahun Pelajaran']}`),c=>{c.font={name:'Arial',size:9,color:{argb:'FF475569'}};c.alignment={horizontal:'center'}})},
 sk=k=>`SEKOLAH!$B$${4+skeys.indexOf(k)}`,tab=(ws,c)=>{ws.properties.tabColor={argb:c}},
-CT1=autoCat(1,0),CT2=autoCat(99,0),CT2P=autoCat(99,1),SAN=['Sangat Baik dalam ','Baik dalam ','Cukup Baik dalam ','Kurang dalam '];
+SAN=['Sangat Baik dalam ','Baik dalam ','Cukup Baik dalam ','Kurang dalam '];
 /* SEKOLAH (baris 4 dst; Nama Sekolah=B4, Kelas=B8, Semester=B10, TP=B15) */
 if(skeys[0]!='Nama Sekolah'||skeys[4]!='Kelas'||skeys[6]!='Semester'||skeys[11]!='Tahun Pelajaran')throw new Error('urutan data sekolah berubah');
 let ws=wb.addWorksheet('SEKOLAH');tab(ws,'FF0F766E');ws.getCell('A1').value='DATA SEKOLAH';ws.getCell('A1').font={name:'Arial',size:13,bold:true};ws.getColumn(1).width=26;ws.getColumn(2).width=60;
@@ -477,7 +477,7 @@ put(40,ds('AM'),cp[0],undefined,{h:'left',size:8});put(41,ds('AN'),cp[1],undefin
 ws.addConditionalFormatting({ref:`AB${R0}:AB${RL}`,rules:[{type:'expression',formulae:[`AND(ISNUMBER(AB${R0}),AB${R0}<$B$4)`],style:{font:{color:{argb:'FFB91C1C'},bold:true}}}]});
 let lr=RL+2;ws.getCell(lr,2).value='Keterangan Tujuan Pembelajaran';ws.getCell(lr,2).font={name:'Arial',size:9,bold:true};
 for(let k=0;k<10;k++){const rr=lr+1+k;ws.getCell(rr,2).value=fx(`IF(${col(2+k)}$7="","","TP ${k+1}: "&${col(2+k)}$7)`,M.tp[k]?`TP ${k+1}: ${M.tp[k]}`:'');mg(ws,`B${rr}:X${rr}`,undefined,c=>{c.font={name:'Arial',size:8};c.alignment={wrapText:true,vertical:'top'}});ws.getRow(rr).height=Math.max(12,Math.ceil((M.tp[k]||'').length/150)*11+2)}
-ps(ws,1,{rows:'5:6',area:`A1:AP${lr+10}`})});
+ps(ws,1,{rows:'5:6',area:`A1:AU${lr+10}`})});
 /* LEGER SAS & ATS */
 const LJ=2+nm,LR=3+nm,L0=5,LL=4+n,sas=D.siswa.map((_,i)=>D.mapel.reduce((s,_,m)=>s+(akhir(m,i)||0),0)),pt=D.siswa.map((_,i)=>D.mapel.reduce((s,_,m)=>s+(pts(m,i)||0),0));
 const leger=(nama,judul,P1)=>{const w=wb.addWorksheet(nama);tab(w,P1?'FF0369A1':'FFB45309');head(w,judul,col(LR+(P1?1:0)));w.views=[{state:'frozen',xSplit:2,ySplit:4}];
@@ -486,7 +486,7 @@ D.siswa.forEach((s,i)=>{const r0=L0+i;bx(w.getCell(r0,1),{h:'center'});w.getCell
 D.mapel.forEach((M,m)=>{c=w.getCell(r0,3+m);const v=P1?pts(m,i):akhir(m,i);c.value=P1?fx(`${q(kode(m))}!Z${R0+i}`,v??''):fx(`${q(kode(m))}!AB${R0+i}`,v??'');bx(c,{h:'center',fmt:'0'})});
 c=w.getCell(r0,LJ+1);c.value=fx(`IF($B${r0}="","",SUM(C${r0}:${col(1+nm)}${r0}))`,P1?pt[i]:sas[i]);bx(c,{h:'center',fmt:'0',bold:true,fill:'FFFEF3C7'});
 c=w.getCell(r0,LR+1);const rk=P1?rankPts(i):peringkat(i);c.value=fx(`IFERROR(RANK(${col(LJ)}${r0},${col(LJ)}$${L0}:${col(LJ)}$${LL},0),"")`,rk);bx(c,{h:'center',bold:true});
-if(P1){c=w.getCell(r0,LR+2);c.value=fx(`IF(${col(LR)}${r0}="","",IF(${col(LR)}${r0}<=10,"${CT1}","${CT2P}"))`,cat(i,1));bx(c,{size:8});w.getRow(r0).height=24}});ps(w,1,{rows:'4:4',area:`A1:${col(LR+(P1?1:0))}${LL}`});};
+if(P1){c=w.getCell(r0,LR+2);c.value=cat(i,1);bx(c,{size:8});w.getRow(r0).height=24}});ps(w,1,{rows:'4:4',area:`A1:${col(LR+(P1?1:0))}${LL}`});};
 leger('REKAP','LEGER NILAI RAPOR (SAS)',0);leger('ATS','LEGER ASESMEN TENGAH SEMESTER (ATS / PTS)',1);
 /* PELENGKAP */
 ws=wb.addWorksheet('PELENGKAP');tab(ws,'FF7C3AED');head(ws,'EKSTRAKURIKULER, KETIDAKHADIRAN, KOKURIKULER & CATATAN WALI KELAS','V');ws.views=[{state:'frozen',xSplit:2,ySplit:4}];
@@ -497,8 +497,7 @@ for(let k=0;k<5;k++){const e=x.eks[k]||['',''],b=3+k*3;c=ws.getCell(r0,b);c.valu
 const nmc=`${col(b-1)}${r0}`,pr=`UPPER(${col(b)}${r0})`,w=SAN['ABCD'.indexOf((e[1]||'').toUpperCase())],res=w?w+(D.akt[e[0]]||'mengikuti kegiatan '+e[0]):'';
 c=ws.getCell(r0,b+2);c.value=fx(`IF(${pr}="A","${SAN[0]}",IF(${pr}="B","${SAN[1]}",IF(${pr}="C","${SAN[2]}",IF(${pr}="D","${SAN[3]}",""))))&IF(OR(${pr}="A",${pr}="B",${pr}="C",${pr}="D"),IFERROR(VLOOKUP(${nmc},EKSKUL!$A$5:$B$34,2,FALSE),"mengikuti kegiatan "&${nmc}),"")`,res);bx(c,{size:8})}
 for(let k=0;k<3;k++){c=ws.getCell(r0,18+k);c.value=nv(x.abs[k])||0;bx(c,{h:'center',fill:INP})}
-c=ws.getCell(r0,21);c.value=x.kok||'';bx(c,{fill:INP,size:8});c=ws.getCell(r0,22);const rr=`REKAP!$${col(LR)}$${L0+i}`;
-c.value=x.catM&&x.cat?x.cat:fx(`IF(${rr}="","",IF(${rr}<=10,"${CT1}","${CT2}"))`,cat(i,0));bx(c,{size:8,fill:x.catM&&x.cat?INP:undefined});ws.getRow(r0).height=Math.max(40,Math.ceil((x.kok||'').length/70)*11+4)});ps(ws,1,{rows:'4:4',area:`A1:V${4+n}`});
+c=ws.getCell(r0,21);c.value=x.kok||'';bx(c,{fill:INP,size:8});c=ws.getCell(r0,22);c.value=cat(i,0);bx(c,{size:8,fill:x.catM&&x.cat?INP:undefined});ws.getRow(r0).height=Math.max(40,Math.ceil((x.kok||'').length/70)*11+4)});ps(ws,1,{rows:'4:4',area:`A1:V${4+n}`});
 ws=wb.addWorksheet('EKSKUL');tab(ws,'FF7C3AED');ws.getCell('A1').value='DAFTAR DESKRIPSI EKSTRAKURIKULER';ws.getCell('A1').font={name:'Arial',size:13,bold:true};['Nama Ekskul','Deskripsi (setelah "Baik dalam ...")'].forEach((h,j)=>{const c=ws.getCell(4,j+1);c.value=h;hd(c)});ws.getColumn(1).width=26;ws.getColumn(2).width=70;
 const ak=Object.entries(D.akt);for(let j=0;j<30;j++){const a=ws.getCell(5+j,1),b=ws.getCell(5+j,2);a.value=ak[j]?.[0]||'';b.value=ak[j]?.[1]||'';bx(a,{fill:INP});bx(b,{fill:INP})}ps(ws,0);
 /* RAPOR (pilih siswa) */
@@ -700,7 +699,7 @@ async function erBangun(f,H,tipe='blob'){
     f.tps.forEach((t,j)=>{const c=ada?o.fin[j]:'';xml=erSet(xml,t.col+r,c?{s:c}:{blank:1})});
     xml=erSet(xml,f.cTR+r,{fn:ada?o.fin.filter(x=>x=='R').length:0});xml=erSet(xml,f.cOP+r,{fn:ada?o.fin.filter(x=>x=='T').length:0});
     xml=erSet(xml,f.cNV+r,{fs:ada?o.valid:''})});
-  zip.file(f.sheet,xml);return zip.generateAsync({type:tipe,compression:'DEFLATE'})}
+  zip.file(f.sheet,xml,{createFolders:false});return zip.generateAsync({type:tipe,compression:'DEFLATE'})}
 
 const erFile=id=>ER.files.find(x=>x.id==id);
 function erSimpan(blob,nama){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
@@ -798,6 +797,7 @@ document.addEventListener('click',e=>{if(e.target.id!='dn-p')return;const c=$('#
 draw=function(){const peran=USER&&USER.peran,m=D.mapel.findIndex(x=>/agama|\bPAI\b/i.test(x.nama)),pai=peran=='Guru PAI';
 if(pai&&m>=0){mp=m;if(!boleh.includes(tab)){tab='DN';subt=''}}
 const h=asli.apply(this,arguments);
+if(pai){$('#wl').textContent='Guru PAI';$('#wk').textContent=USER.nama}
 document.querySelectorAll('[data-t]').forEach(a=>a.style.display=pai&&!boleh.includes(a.dataset.t)?'none':'');
 if(m>=0&&(pai||peran=='Wali Kelas')){
  document.querySelectorAll('#mp option').forEach(o=>{if(pai&&+o.value!=m)o.remove()});
@@ -805,4 +805,7 @@ if(m>=0&&(pai||peran=='Wali Kelas')){
   if(pai?!milik:milik){x.disabled=true;x.title=pai?'Diisi wali kelas':'Diisi Guru PAI'}});
 }
 return h};}
+
+/* Ekspor PDF di menu Daftar Nilai */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(tab=='DN'&&b&&/Ekspor PDF/.test(b.textContent)){e.preventDefault();e.stopImmediatePropagation();$('#dn-p').click()}},true);
 </script></html>
