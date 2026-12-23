@@ -3,16 +3,18 @@
 <h2>Kunci, Kelengkapan, dan Arsip</h2>
 <section id="in"><input id="n" placeholder="NIP Admin"><input id="p" type="password" placeholder="PIN"><button id="go">Masuk</button></section><div id="m"></div>
 <script>
-const API='https://script.google.com/macros/s/AKfycbznb2vUnK69_sokILCsJVmXWAP11Qsm5Dl4pdYAKHsZQrhqUnIwvZbqLfE7WrRVgokg/exec',$=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');let T,A=[];
+const API='https://script.google.com/macros/s/AKfycbznb2vUnK69_sokILCsJVmXWAP11Qsm5Dl4pdYAKHsZQrhqUnIwvZbqLfE7WrRVgokg/exec',$=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');let T,A=[],C=[];
 async function api(o){const r=await(await fetch(API,{method:'POST',body:JSON.stringify({token:T,...o})})).json();if(r.err){alert(r.msg);throw r}return r}
-async function muat(){$('#m').textContent='Memuat…';const s=await api({act:'f_status'});A=(await api({act:'f_daftar'})).arsip;
+async function muat(){$('#m').textContent='Memuat…';const s=await api({act:'f_status'});A=(await api({act:'f_daftar'})).arsip;C=(await api({act:'f_cadangan'})).cadangan;
 $('#m').innerHTML=`<section><h3>Kunci dan kelengkapan</h3><button data-k="">Kunci semua</button><button data-k="" data-b="1">Buka semua</button>${s.kelas.map(k=>`<p><b>${esc(k.kelas)}</b> ${k.kunci?'🔒':''} <button data-k="${esc(k.kelas)}" data-b="${k.kunci?1:''}">${k.kunci?'Buka':'Kunci'}</button> ${!k.ada?'Belum ada nilai':k.kurang.length?'':'✅ Lengkap'}</p>${k.kurang.map(x=>`<details><summary>${esc(x.mapel)}: ${x.siswa.length} siswa belum lengkap</summary>${x.siswa.map(esc).join(', ')}</details>`).join('')}`).join('')}</section>
 <section><h3>Mulai Semester 2</h3><p>Semua nilai diarsipkan lalu dikosongkan. Kelas tetap terkunci sampai Anda membukanya.</p><button id="s2">Mulai Semester 2</button></section>
+<section><h3>Pulihkan cadangan</h3><select id="c">${C.map((a,i)=>`<option value="${i}">${esc(a.join(' · '))}</option>`).join('')}</select><button id="pul">Pulihkan</button></section>
 <section><h3>Arsip semester</h3><input id="l" placeholder="2026-2027 Ganjil"><button id="ars">Arsipkan sekarang</button><br><select id="s">${A.map((a,i)=>`<option value="${i}">${esc(a.join(' · '))}</option>`).join('')}</select><button id="lht">Lihat</button><div id="h"></div></section>`}
 document.onclick=async e=>{const t=e.target;
 if(t.id=='go'){T=(await api({act:'login',nip:$('#n').value,pin:$('#p').value})).token;$('#in').hidden=true;muat()}
 if(t.dataset.k!==undefined&&confirm((t.dataset.b?'Buka kunci ':'Kunci ')+(t.dataset.k||'semua kelas')+'?')){await api({act:'f_kunci',kelas:t.dataset.k,buka:!!t.dataset.b});muat()}
 if(t.id=='s2'){const y=prompt('Sudah buat salinan spreadsheet? Ketik SEMESTER 2 untuk melanjutkan.');if(y){t.disabled=true;try{const r=await api({act:'f_semester2',yakin:y});alert('Selesai. Arsip: '+r.label);muat()}finally{t.disabled=false}}}
+if(t.id=='pul'&&C.length){const[tanggal,kelas]=C[$('#c').value];if(confirm('Pulihkan '+kelas+' ke keadaan '+tanggal+'?')){await api({act:'f_pulihkan',tanggal,kelas});alert('Selesai dipulihkan.');muat()}}
 if(t.id=='ars'){await api({act:'f_arsip',label:$('#l').value});muat()}
 if(t.id=='lht'&&A.length){const[label,kelas]=A[$('#s').value],r=await api({act:'f_lihat',label,kelas});$('#h').innerHTML=`<table><tr><th>Nama${r.mapel.map(m=>'<th>'+esc(m)).join('')}</tr>${r.siswa.map(s=>`<tr><td>${esc(s.nama)}${s.n.map(v=>'<td>'+(v??'-')).join('')}</tr>`).join('')}</table>`}};
 </script></html>
