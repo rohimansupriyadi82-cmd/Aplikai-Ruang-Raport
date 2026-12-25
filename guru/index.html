@@ -27,3 +27,8 @@
 
 <link rel="stylesheet" href="css/gaya-3.css">
 <script src="js/mode-cetak-admin.js"></script>
+<!-- hapus-menu-tp -->
+<script>
+(()=>{const nv=document.getElementById('nav'),hapus=()=>nv.querySelectorAll('button,a,.mi').forEach(b=>{if(b.textContent.trim().toLowerCase()==='input nilai per tp')b.remove()});
+new MutationObserver(hapus).observe(nv,{childList:true,subtree:true});hapus()})();
+</script>
