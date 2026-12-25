@@ -1,13 +1,16 @@
 /* Sidebar: kelompok menu, lipat/buka, dan pencarian. Hanya mengatur tampilan, tidak mengubah fitur atau rumus */
 (()=>{
-const URUT=[['UTAMA',['Beranda']],['DATA',['Siswa','Mapel & TP']],['INPUT NILAI',['DN','UH','UTS','SAS','Nilai']],['HASIL & PELENGKAP',['NR','Pelengkap|eks','Pelengkap|abs']],['LEGER & EKSPOR',['ATS','Rekap','ER']],['CETAK DOKUMEN',['Cetak','CP','CS','Label']],['BANTUAN',['Panduan','Cadangan']]];
-const kunci=x=>x[3]?x[0]+'|'+x[3]:x[0],semua=MENU.flatMap(g=>g.slice(1));
+const URUT=[['UTAMA',['Beranda']],['DATA',['Siswa','Mapel & TP']],['INPUT NILAI',['DN','UH','UTS','SAS']],['HASIL & PELENGKAP',['NR','Pelengkap|eks','Pelengkap|abs']],['LEGER & EKSPOR',['ATS','Rekap','ER']],['CETAK DOKUMEN',['Cetak','CP','CS','Label']],['BANTUAN',['Panduan','Cadangan']]];
+/* 'Nilai' = Input Nilai per TP, disembunyikan karena datanya sama dengan Ulangan Harian (UH) */
+const kunci=x=>x[3]?x[0]+'|'+x[3]:x[0],semua=MENU.flatMap(g=>g.slice(1)).filter(x=>x[0]!=='Nilai');
 const baru=URUT.map(([n,ks])=>[n,...ks.map(k=>semua.find(x=>kunci(x)===k)).filter(Boolean)]).filter(g=>g.length>1);
 const sisa=semua.filter(x=>!baru.some(g=>g.includes(x)));if(sisa.length)baru.push(['LAINNYA',...sisa]);
 MENU.splice(0,MENU.length,...baru);
 const nv=document.getElementById('nav');let buka='',aktifLama='',q='';
 const rapi=t=>t.toLowerCase().replace(/raport/g,'rapor').trim();
 function atur(){const mn=nv.querySelector('.mn');if(!mn)return;
+ /* bila menu digambar sebelum berkas ini dimuat, sembunyikan tombol lamanya */
+ mn.querySelectorAll('.mi').forEach(b=>{if(rapi(b.textContent)==='input nilai per tp')b.remove()});
  let cari=mn.querySelector('.cari');
  if(!cari){cari=document.createElement('input');cari.type='search';cari.className='cari';cari.placeholder='🔍 Cari menu…';cari.setAttribute('aria-label','Cari menu');cari.value=q;mn.prepend(cari);
   const k=document.createElement('p');k.className='nihil';k.textContent='Menu tidak ditemukan.';mn.append(k)}
