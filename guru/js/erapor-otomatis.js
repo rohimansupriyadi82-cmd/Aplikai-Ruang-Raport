@@ -17,22 +17,24 @@ function pasangkan(f,m){
   f.tps.forEach(t=>{if(t.map<0){const k=isi.find(i=>!pakai.has(i));if(k!=null){t.map=k;pakai.add(k)}}})}
 
 /* isi TP di menu Mapel & TP dari format e-Rapor */
-function isiTP(f,m){
+function isiTP(f,m,tanya){
   if(!bolehUbahTP(m))return false;
   const M=D.mapel[m],lama=(M.tp||[]).map(t=>erNama(t)),baru=f.tps.map(t=>t.desc);
   if(baru.every((t,k)=>lama[k]===erNama(t))&&lama.slice(baru.length).every(t=>!t))return false;
-  if(lama.some(Boolean)&&!confirm(`TP ${M.nama} di aplikasi berbeda dengan TP di format e-Rapor:\n\n${baru.map((t,k)=>`${k+1}. ${t}`).join('\n')}\n\nOK = ganti TP aplikasi dengan TP e-Rapor (nilai per TP / UH ke-n akan mengikuti urutan ini).\nBatal = TP aplikasi tetap.`))return false;
+  if(lama.some(Boolean)&&!tanya())return false;
   M.tp=Array.from({length:10},(_,k)=>baru[k]||'');return true}
 
 async function pasang(files){
   try{await erMuatZip()}catch(e){alert('Pustaka ZIP gagal dimuat. Sambungkan internet lalu coba lagi.');return}
-  const ok=[],gagal=[];let ubah=false;
+  const ok=[],gagal=[];let ubah=false,jawab=null;
+  /* satu pertanyaan saja untuk semua mapel */
+  const tanya=()=>jawab??(jawab=confirm('Samakan TP di aplikasi dengan TP e-Rapor untuk semua mapel?\n\nOK = ya (disarankan)\nBatal = TP aplikasi tetap'));
   for(const fi of files){try{
     const buf=await fi.arrayBuffer(),f=await erParse(buf,fi.name),m=f.mapel;
     if(m<0)throw new Error('mapel "'+f.mapelTxt+'" tidak dikenali');
     const kls=erKlsNo(D.sek.Kelas);if(f.kelasNo&&kls&&f.kelasNo!==kls)throw new Error('format untuk kelas '+f.kelasNo+', sedangkan yang dibuka kelas '+D.sek.Kelas);
     localStorage.setItem(kunci(m),JSON.stringify({name:fi.name,b64:keB64(buf)}));
-    if(isiTP(f,m))ubah=true;ok.push(D.mapel[m].nama)}catch(e){gagal.push(fi.name+': '+e.message)}}
+    if(isiTP(f,m,tanya))ubah=true;ok.push(D.mapel[m].nama)}catch(e){gagal.push(fi.name+': '+e.message)}}
   if(ubah)save();draw();
   if(ok.length)toast('✓ Format e-Rapor terpasang: '+ok.join(', ')+(ubah?'. TP terisi, tekan Simpan.':''));
   if(gagal.length)alert('File berikut tidak bisa dipakai:\n\n'+gagal.join('\n'))}
