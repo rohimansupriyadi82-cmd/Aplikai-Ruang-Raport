@@ -28,6 +28,18 @@ async function template(j){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));
   a.download=`Template_${j}_${mapel}_Kelas_${D.sek.Kelas}.xlsx`.replace(/[^\w.\-]+/g,'_');a.click()}
 
+/* reset: kosongkan nilai pada menu ini, lalu langsung simpan ke spreadsheet */
+async function reset(j){
+  if(perMapel(j)&&!boleh(mp)){alert('Mapel ini diisi oleh guru lain.');return}
+  const ks=j==='UH'?Array.from({length:10},(_,k)=>({m:mp,f:'f',k})):kolom(j);
+  const mapel=perMapel(j)?D.mapel[mp].nama:'SEMUA mapel yang Anda isi';
+  const jawab=prompt(`HAPUS semua nilai ${JUDUL[j]} untuk ${mapel}, kelas ${D.sek.Kelas}, seluruh siswa?\nNilai juga hilang di spreadsheet. Unduh Template dulu bila ingin punya salinan.\n\nKetik RESET untuk melanjutkan.`);
+  if(String(jawab||'').trim().toUpperCase()!=='RESET')return;
+  D.siswa.forEach((_,i)=>ks.forEach(c=>{const n=nil(c.m,i);
+    if(c.f==='u'){n.u='';n.t=[]}else n[c.f]=[]}));
+  save();draw();await simpan();
+  toast(dirty?'⚠️ Nilai dikosongkan di layar, tetapi BELUM tersimpan. Tekan Simpan Data.':`✓ Nilai ${JUDUL[j]} sudah direset dan tersimpan`)}
+
 const isi=c=>{let v=c.value;if(v&&typeof v==='object')v=v.result!=null?v.result:v.richText?v.richText.map(t=>t.text).join(''):'';return v==null?'':String(v).trim()};
 
 async function impor(j,file){
@@ -54,8 +66,8 @@ async function impor(j,file){
   if(!confirm(`Masukkan ${ubah.length} nilai untuk ${kena.size} siswa (${JUDUL[j]}${perMapel(j)?' · '+D.mapel[mp].nama:''})?\nNilai lama pada kotak yang sama akan diganti.${catatan}`))return;
   ubah.forEach(([c,i,v])=>tulis(c,i,v));save();draw();toast(`✓ ${ubah.length} nilai masuk. Tekan Simpan Data.`)}
 
-const kartu=j=>`<div class="card bar"><b>Impor nilai ${JUDUL[j]}</b><button data-tpl="${j}">⬇ Unduh Template</button><label class="b" style="cursor:pointer;padding:8px 14px;border:1px solid #94a3b8;border-radius:10px">📥 Impor Nilai<input type="file" data-imp="${j}" accept=".xlsx" hidden></label><small>${perMapel(j)?'Untuk mapel yang sedang dipilih.':'Semua mapel dalam satu file.'}</small></div>`;
+const kartu=j=>`<div class="card bar"><b>Impor nilai ${JUDUL[j]}</b><button data-tpl="${j}">⬇ Unduh Template</button><label class="b" style="cursor:pointer;padding:8px 14px;border:1px solid #94a3b8;border-radius:10px">📥 Impor Nilai<input type="file" data-imp="${j}" accept=".xlsx" hidden></label><button data-rst="${j}" style="color:#b91c1c;border-color:#b91c1c">🗑 Reset Nilai</button><small>${perMapel(j)?'Untuk mapel yang sedang dipilih.':'Semua mapel dalam satu file.'}</small></div>`;
 for(const j of Object.keys(JUDUL)){const asli=V[j];V[j]=function(){return kartu(j)+asli.apply(this,arguments)}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-tpl]');if(b)template(b.dataset.tpl)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tpl]');if(b)template(b.dataset.tpl);const x=e.target.closest('[data-rst]');if(x)reset(x.dataset.rst)});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.imp){const f=t.files[0],j=t.dataset.imp;t.value='';if(f)impor(j,f)}});
 })();
