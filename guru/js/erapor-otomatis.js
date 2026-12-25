@@ -42,6 +42,7 @@ async function pasang(files){
 async function unduhFile(m){
   const s=baca(m);if(!s)return;
   try{await erMuatZip()}catch(e){alert('Pustaka ZIP gagal dimuat. Sambungkan internet lalu coba lagi.');return}
+  if(tpBeda(m)&&!confirm('TP aplikasi berbeda dengan TP e-Rapor, sehingga tanda T/R bisa tidak tepat. Tetap unduh?'))return;
   try{const f=await erParse(dariB64(s.b64),s.name);pasangkan(f,m);
     const H=erHitung(f),c=erRingkas(H);
     if(!(c.siap+c.sebagian)){alert('Belum ada Nilai Akhir untuk '+D.mapel[m].nama+'. Lengkapi Tugas, UH, UTS, dan SAS dulu.');return}
@@ -49,18 +50,26 @@ async function unduhFile(m){
     erSimpan(await erBangun(f,H),f.name);toast('✓ File e-Rapor '+D.mapel[m].nama+' diunduh')
   }catch(e){alert('Gagal membuat file: '+e.message)}}
 
-/* format bawaan (js/format-erapor.js, terkunci): dibuka cukup sekali di tiap perangkat */
-const un64=t=>new Uint8Array(dariB64(t));
-async function aktifkan(){
-  const P=window.ER_PAKET,smt=/genap|^\s*(2|ii)\b/i.test(String(D.sek.Semester))?2:1;
-  if(erKlsNo(D.sek.Kelas)!==P.kelas||smt!==P.smt){alert(`Format bawaan hanya untuk kelas ${P.kelas} semester ${P.smt}.`);return}
-  const kode=prompt('Masukkan kode aktivasi format e-Rapor:');if(!kode)return;
-  let isi;
-  try{const k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(kode.trim().toUpperCase()),'PBKDF2',false,['deriveKey']);
-    const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:un64(P.salt),iterations:P.iter,hash:'SHA-256'},k0,{name:'AES-GCM',length:256},false,['decrypt']);
-    isi=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(P.iv)},k,un64(P.data))))
-  }catch(e){alert('Kode aktivasi salah.');return}
-  await pasang(isi.map(x=>new File([dariB64(x.b64)],x.name)))}
+/* format diunggah admin; diambil otomatis sekali tiap kelas/semester/tahun dibuka */
+const ST={};
+const kunciSt=()=>[USER?USER.nip:'',KELAS,D.sek.Kelas,D.sek.Semester,D.sek['Tahun Pelajaran']].join('|');
+const gambarKartu=()=>{const e=document.getElementById('ea');if(e)e.outerHTML=kartu()};
+async function sinkron(){
+  const id=kunciSt();if(!USER||!D.mapel.length||ST[id])return;const st=ST[id]={muat:1,n:0,tp:{}};
+  try{const r=await apiCall({act:'er_ambil',token:TOKEN,kelas:D.sek.Kelas,semester:String(D.sek.Semester),tahun:String(D.sek['Tahun Pelajaran'])});
+    if(r.err)throw new Error(r.msg||r.err);if(kunciSt()!==id){delete ST[id];return}
+    await erMuatZip();const ada=new Set();
+    for(const x of r.files){const f=await erParse(dariB64(x.b64),x.name),m=f.mapel;if(m<0)continue;
+      localStorage.setItem(kunci(m),JSON.stringify({name:x.name,b64:x.b64,server:1}));ada.add(m);st.tp[m]=f.tps.map(t=>t.desc)}
+    D.mapel.forEach((_,m)=>{const s=baca(m);if(s&&s.server&&!ada.has(m))localStorage.removeItem(kunci(m))});
+    st.n=ada.size
+  }catch(e){st.galat=e.message}
+  st.muat=0;gambarKartu()}
+const tpBeda=m=>{const b=(ST[kunciSt()]||{tp:{}}).tp[m];if(!b||!bolehUbahTP(m))return false;const l=(D.mapel[m].tp||[]).map(t=>erNama(t));return !b.every((t,k)=>l[k]===erNama(t))||l.slice(b.length).some(Boolean)};
+function samakanTP(){
+  const st=ST[kunciSt()],ms=Object.keys(st.tp).map(Number).filter(tpBeda);
+  if(!ms.length||!confirm('Ganti TP aplikasi dengan TP e-Rapor untuk '+ms.length+' mapel?\n\n'+ms.map(m=>D.mapel[m].nama).join('\n')))return;
+  ms.forEach(m=>{D.mapel[m].tp=Array.from({length:10},(_,k)=>st.tp[m][k]||'')});save();draw();toast('✓ TP disamakan. Tekan Simpan Data.')}
 
 async function unduhSemua(){
   try{await erMuatZip()}catch(e){alert('Pustaka ZIP gagal dimuat. Sambungkan internet lalu coba lagi.');return}
@@ -75,15 +84,18 @@ async function unduhSemua(){
   }catch(e){alert('Gagal membuat ZIP: '+e.message)}}
 
 function kartu(){
-  const M=D.mapel[mp],s=baca(mp),n=D.siswa.length,jadi=D.siswa.filter((_,i)=>akhir(mp,i)!=null).length;
-  return `<div class="card"><h3>File e-Rapor · ${esc(M.nama)}</h3>
-  <p>Nilai Akhir lengkap: <b id="ea-n">${jadi}</b> dari ${n} siswa. ${s?`Format terpasang: <small>${esc(s.name)}</small>`:(window.ER_PAKET?'Tekan <b>Aktifkan format</b>, cukup sekali di perangkat ini.':'Pasang dulu <b>format import nilai</b> dari e-Rapor (cukup sekali per mapel tiap semester).')}</p>
-  <div class="bar">${s?'<button class="p" data-ea="unduh">⬇ Unduh Nilai Format e-Rapor</button><button data-ea="semua">⬇ Semua mapel (ZIP)</button>':window.ER_PAKET?'<button class="p" data-ea="aktif">Aktifkan format</button>':''}
-  <label style="cursor:pointer;padding:8px 14px;border:1px solid #94a3b8;border-radius:10px">📂 ${s?'Ganti format':'Pasang format e-Rapor'}<input type="file" data-ea="file" accept=".xlsx" multiple hidden></label></div>
-  <small>Nilai Rapor dan kolom TP terisi otomatis: TP di bawah KKTP = R, lainnya = T. Jika nilai rapor di bawah 100 dan tidak ada TP di bawah KKTP, TP dengan nilai terendah ditandai R agar diterima e-Rapor. Isi nilai UH/TP agar pilihan TP sesuai kemampuan tiap siswa.</small></div>`}
+  const M=D.mapel[mp];if(!M)return'';sinkron();
+  const s=baca(mp),st=ST[kunciSt()]||{},n=D.siswa.length,jadi=D.siswa.filter((_,i)=>akhir(mp,i)!=null).length;
+  const beda=Object.keys(st.tp||{}).map(Number).filter(tpBeda).length;
+  const info=st.muat?'⏳ Mengambil format dari server…':st.galat?'⚠️ Format tidak bisa diambil: '+esc(st.galat):st.n?`✅ Format dari admin siap (${st.n} mapel).${s?'':' Mapel ini belum diunggah.'}`:`⚠️ Admin belum mengunggah format kelas ${esc(D.sek.Kelas)}, semester ${esc(D.sek.Semester)}, ${esc(D.sek['Tahun Pelajaran'])}.`;
+  return `<div class="card" id="ea"><h3>File e-Rapor · ${esc(M.nama)}</h3>
+  <p>${info}<br>Nilai Akhir lengkap: <b id="ea-n">${jadi}</b> dari ${n} siswa.</p>
+  <div class="bar">${s?'<button class="p" data-ea="unduh">⬇ Unduh mapel ini</button>':''}${st.n?'<button data-ea="semua">⬇ Unduh semua mapel (ZIP)</button>':''}${beda?`<button data-ea="tp">Samakan TP (${beda} mapel)</button>`:''}</div>
+  ${st.muat||st.n?'':'<details><summary>Pasang file sendiri</summary><input type="file" data-ea="file" accept=".xlsx" multiple></details>'}
+  <small>TP di bawah KKTP ditandai R, lainnya T. Jika nilai di bawah 100 tanpa TP di bawah KKTP, TP terendah ditandai R.</small></div>`}
 
 for(const v of HAL){const asli=V[v];if(asli)V[v]=function(){return kartu()+asli.apply(this,arguments)}}
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.ea==='file'){const f=[...e.target.files];e.target.value='';if(f.length)pasang(f)}});
-document.addEventListener('click',e=>{if(e.target.dataset&&e.target.dataset.ea==='unduh')unduhFile(mp);const a=e.target.dataset&&e.target.dataset.ea;if(a==='aktif')aktifkan();if(a==='semua')unduhSemua()});
+document.addEventListener('click',e=>{if(e.target.dataset&&e.target.dataset.ea==='unduh')unduhFile(mp);const a=e.target.dataset&&e.target.dataset.ea;if(a==='tp')samakanTP();if(a==='semua')unduhSemua()});
 document.addEventListener('input',e=>{const x=document.getElementById('ea-n');if(x&&e.target.type==='number')x.textContent=D.siswa.filter((_,i)=>akhir(mp,i)!=null).length});
 })();
