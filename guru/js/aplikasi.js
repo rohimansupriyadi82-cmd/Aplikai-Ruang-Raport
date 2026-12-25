@@ -328,7 +328,8 @@ addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='
 
 
 /* ================= RUANG RAPOR: LOGIN & SINKRON SERVER ================= */
-const API_BAWAAN='https://script.google.com/macros/s/AKfycbznb2vUnK69_sokILCsJVmXWAP11Qsm5Dl4pdYAKHsZQrhqUnIwvZbqLfE7WrRVgokg/exec';   /* <-- tempel URL Web App Apps Script di sini (atau isi lewat "Pengaturan koneksi" di layar masuk) */
+const API_BAWAAN='https://script.google.com/macros/s/AKfycbxK6THxA2aQTztGI-57SXqZog98_MabbeaI68aXcJTouEeJkodze_7ibpE33J6qj_m_/exec';   /* <-- tempel URL Web App Apps Script di sini (atau isi lewat "Pengaturan koneksi" di layar masuk) */
+try{if(localStorage.getItem('rr_api')==='https://script.google.com/macros/s/AKfycbznb2vUnK69_sokILCsJVmXWAP11Qsm5Dl4pdYAKHsZQrhqUnIwvZbqLfE7WrRVgokg/exec')localStorage.removeItem('rr_api')}catch(e){}
 let API=(()=>{try{return localStorage.getItem('rr_api')}catch(e){return ''}})()||API_BAWAAN,TOKEN=(()=>{try{return sessionStorage.getItem('rr_tok')||''}catch(e){return ''}})(),USER=null,KELAS='',KLIST=[],VER='',IDS=[],BASE=[];
 const apiCall=async o=>{if(!API)throw new Error('URL Web App belum diisi (Pengaturan koneksi).');const r=await fetch(API,{method:'POST',body:JSON.stringify(o)});if(!r.ok)throw new Error('Server tidak merespons ('+r.status+')');return r.json()};
 const lgMsg=t=>{const m=$('#lg-msg');m.textContent=t||'';m.hidden=!t};

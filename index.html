@@ -35,6 +35,7 @@ const ck=()=>$('#ck').textContent=new Date().toLocaleDateString('id-ID',{weekday
 document.querySelectorAll('.cd').forEach(c=>{c.onmousemove=e=>{const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;c.style.setProperty('--x',x+'px');c.style.setProperty('--y',y+'px');c.style.transform=`perspective(900px) rotateX(${(.5-y/r.height)*6}deg) rotateY(${(x/r.width-.5)*6}deg) translateY(-6px)`};c.onmouseleave=()=>c.style.transform='';c.onclick=()=>{try{localStorage.setItem('rr_last',c.id)}catch(e){}}});
 try{const l=localStorage.getItem('rr_last');if(l&&$('#'+l))$('#'+l).insertAdjacentHTML('afterbegin','<span class="lt">Terakhir dibuka</span>')}catch(e){}
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(k=='g')$('#guru').click(),location.href='guru/';if(k=='a')$('#admin').click(),location.href='admin/'});
+try{if(localStorage.getItem('rr_api')==='https://script.google.com/macros/s/AKfycbznb2vUnK69_sokILCsJVmXWAP11Qsm5Dl4pdYAKHsZQrhqUnIwvZbqLfE7WrRVgokg/exec')localStorage.removeItem('rr_api')}catch(e){}
 (async()=>{let api='';try{api=localStorage.getItem('rr_api')||''}catch(e){}if(!api){$('#st').textContent='Server terhubung saat Anda masuk';return}
  const t=performance.now();try{await(await fetch(api,{method:'POST',body:'{"act":"ping"}'})).json();$('#dt').className='dot on';$('#st').textContent='Server aktif · '+Math.round(performance.now()-t)+' ms'}catch(e){$('#dt').className='dot off';$('#st').textContent='Server tidak terjangkau'}})();
 </script></body></html>

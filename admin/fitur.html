@@ -3,7 +3,7 @@
 <h2>Kunci, Kelengkapan, dan Arsip</h2>
 <section id="in"><input id="n" placeholder="NIP Admin"><input id="p" type="password" placeholder="PIN"><button id="go">Masuk</button></section><div id="m"></div>
 <script>
-const API='https://script.google.com/macros/s/AKfycbznb2vUnK69_sokILCsJVmXWAP11Qsm5Dl4pdYAKHsZQrhqUnIwvZbqLfE7WrRVgokg/exec',$=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');let T,A=[],C=[];
+const API='https://script.google.com/macros/s/AKfycbxK6THxA2aQTztGI-57SXqZog98_MabbeaI68aXcJTouEeJkodze_7ibpE33J6qj_m_/exec',$=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');let T,A=[],C=[];
 async function api(o){const r=await(await fetch(API,{method:'POST',body:JSON.stringify({token:T,...o})})).json();if(r.err){alert(r.msg);throw r}return r}
 async function muat(){$('#m').textContent='Memuat…';const s=await api({act:'f_status'});A=(await api({act:'f_daftar'})).arsip;C=(await api({act:'f_cadangan'})).cadangan;
 $('#m').innerHTML=`<section><h3>Kunci dan kelengkapan</h3><button data-k="">Kunci semua</button><button data-k="" data-b="1">Buka semua</button>${s.kelas.map(k=>`<p><b>${esc(k.kelas)}</b> ${k.kunci?'🔒':''} <button data-k="${esc(k.kelas)}" data-b="${k.kunci?1:''}">${k.kunci?'Buka':'Kunci'}</button> ${!k.ada?'Belum ada nilai':k.kurang.length?'':'✅ Lengkap'}</p>${k.kurang.map(x=>`<details><summary>${esc(x.mapel)}: ${x.siswa.length} siswa belum lengkap</summary>${x.siswa.map(esc).join(', ')}</details>`).join('')}`).join('')}</section>

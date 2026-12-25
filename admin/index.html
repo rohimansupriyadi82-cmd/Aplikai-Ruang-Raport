@@ -82,10 +82,11 @@ nav a{padding:8px 12px;flex:none}
 <button class="pr" id="lb">Masuk</button><div class="pg"><i></i></div><small id="ls"></small></div></div></div>
 <div id="app" hidden><nav id="nv"></nav><main id="m"></main></div><div id="mdl"></div><div id="toast"></div>
 <script>
-const API_URL='https://script.google.com/macros/s/AKfycbznb2vUnK69_sokILCsJVmXWAP11Qsm5Dl4pdYAKHsZQrhqUnIwvZbqLfE7WrRVgokg/exec';
+const API_URL='https://script.google.com/macros/s/AKfycbxK6THxA2aQTztGI-57SXqZog98_MabbeaI68aXcJTouEeJkodze_7ibpE33J6qj_m_/exec';
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let TOK='',U=null,R=null,pg='dasbor',E=null,G=null,tt;
 try{TOK=sessionStorage.getItem('rr_adm')||''}catch(e){}
+try{if(localStorage.getItem('rr_api')==='https://script.google.com/macros/s/AKfycbznb2vUnK69_sokILCsJVmXWAP11Qsm5Dl4pdYAKHsZQrhqUnIwvZbqLfE7WrRVgokg/exec')localStorage.removeItem('rr_api')}catch(e){}
 let API=API_URL,SEQ=0;try{API=localStorage.getItem('rr_api')||API}catch(e){}
 const toast=(t,bad)=>{const e=$('#toast');e.textContent=t;e.className='show'+(bad?' bad':'');clearTimeout(tt);tt=setTimeout(()=>e.className='',3000)};
 async function call(act,o={}){if(!API)throw new Error('URL Web App belum diisi (kolom di layar masuk).');const q=SEQ;let r;try{r=await(await fetch(API,{method:'POST',body:JSON.stringify({act,token:TOK,...o})})).json()}catch(e){$('#lu').hidden=false;throw new Error('Server tidak terjangkau. Periksa internet, URL Web App, dan akses deployment (Siapa saja).')}
