@@ -247,4 +247,5 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-doc]');if(
 addEventListener('message',e=>{const f=$('#cf');if(!f||!e.data)return;let dari=false;for(let w=e.source;w;w=w.parent){if(w===f.contentWindow){dari=true;break}if(w===w.parent)break}if(!dari)return;
  if(e.data==='rr-siap'&&TOK){e.source.postMessage({rrToken:TOK},'*');e.source.postMessage({rrCetak:{kelas:CK,tab:CT}},'*')}
  else if(e.data.rrCetakSiap){const s=e.data.rrCetakSiap;if(s.kelas===CK&&s.tab===CT){clearTimeout(CW);cetakStatus('')}}});
-</script></body></html>
+</script>
+<script src="erapor-admin.js"></script></body></html>
