@@ -1,6 +1,6 @@
 /* Sidebar: kelompok menu, lipat/buka, dan pencarian. Hanya mengatur tampilan, tidak mengubah fitur atau rumus */
 (()=>{
-const URUT=[['UTAMA',['Beranda']],['DATA',['Siswa','Mapel & TP']],['INPUT NILAI',['DN','UH','UTS','SAS']],['HASIL & PELENGKAP',['NR','Pelengkap|eks','Pelengkap|abs']],['LEGER & EKSPOR',['ATS','Rekap','ER']],['CETAK DOKUMEN',['Cetak','CP','CS','Label']],['KELULUSAN',['LL','LC']],['BANTUAN',['Panduan','Cadangan']]];
+const URUT=[['UTAMA',['Beranda']],['DATA',['Siswa','Mapel & TP']],['INPUT NILAI',['DN','UH','UTS','SAS']],['HASIL & PELENGKAP',['NR','Pelengkap|eks','Pelengkap|abs']],['LEGER & EKSPOR',['ATS','Rekap','ER']],['CETAK DOKUMEN',['Cetak','CP','CS','Label']],['KELULUSAN',['KS','KB','LL','LC']],['BANTUAN',['Panduan','Cadangan']]];
 /* 'Nilai' = Input Nilai per TP, disembunyikan karena datanya sama dengan Ulangan Harian (UH) */
 const kunci=x=>x[3]?x[0]+'|'+x[3]:x[0],semua=MENU.flatMap(g=>g.slice(1)).filter(x=>x[0]!=='Nilai');
 const baru=URUT.map(([n,ks])=>[n,...ks.map(k=>semua.find(x=>kunci(x)===k)).filter(Boolean)]).filter(g=>g.length>1);
