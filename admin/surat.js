@@ -34,7 +34,8 @@ const grid=(h,r)=>`<table class="g"><tr>${h.map(x=>`<th>${x}`).join('')}${r.map(
 const judul=(j,no)=>`<p class="c"><b><u>${j}</u></b><br>Nomor : ${no}</p>`;
 const ttd=(s,t,awal)=>`<div class="ttd">${awal||`${s.tempat}, ${BLN(t)}<br>`}${s.jab},<br><br><br><br><b><u>${s.kepsek}</u></b><br>NIP ${s.nip}</div>`;
 const ditetapkan=(s,t)=>ttd(s,t,`Ditetapkan di : ${s.tempat}<br>Pada tanggal : ${BLN(t)}<br>`);
-function isiSurat(j,d,s){
+function isiSurat(j,d,s){const h=isiAsli(j,d,s);return window.PROFIL?window.PROFIL.terap(h):h}
+function isiAsli(j,d,s){
  const v=k=>d[k]||'..................',no=v('no'),hlm=a=>a.map(x=>`<section>${x}</section>`).join('');
  const diri=()=>tb([['Nama',`<b>${v('nama')}</b>`],['NIP',d.nipg||'-'],['Pangkat / Gol',d.gol||'-'],['Jabatan',v('jabg')]]);
  const kepala=tb([['Nama',`<b>${s.kepsek}</b>`],['NIP',s.nip],['Jabatan',s.jab]]);
@@ -68,7 +69,7 @@ PG.surat=async()=>{
  const kotak=h=>`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px">${h}</div>`;
  $('#m').innerHTML=head('Surat','Pilih jenis surat, isi, lalu cetak di kertas F4.')+`<style>${CSS}</style>`+kartu(`<p><select id="sj">${Object.entries(T).map(([k,x])=>`<option value="${k}">${x[0]}</option>`).join('')}</select> <select id="ss"></select></p><h4>Nomor dan tanggal</h4>${kotak(fld(['no','Nomor surat'],'d')+fld(['tgl','Tanggal surat','date'],'d'))}<p>Format <input id="np" style="width:320px"> Mulai urut <input id="nm" inputmode="numeric" style="width:80px"> <button id="nb">Ambil nomor otomatis</button></p><h4>Isi surat</h4><div id="sf"></div><details><summary>Kepala sekolah</summary>${kotak([['kepsek','Nama'],['nip','NIP'],['jab','Jabatan'],['tempat','Tempat']].map(a=>fld(a,'s')).join(''))}</details><p><button id="sb">Buat pratinjau</button> <button class="pr" id="sc">Cetak F4</button></p>`)+'<div class="card" style="overflow-x:auto"><div id="sp" class="kertas" contenteditable="true" style="background:#fff;width:215mm;padding:12mm 18mm;box-sizing:border-box"></div></div>';
  const baca=p=>Object.fromEntries([...document.querySelectorAll(`[data-${p}]`)].map(i=>[i.dataset[p],i.value]));
- const s0={...S0,...ambil('sekolahSurat2')};document.querySelectorAll('[data-s]').forEach(i=>i.value=s0[i.dataset.s]);
+ const s0={...S0,...ambil('sekolahSurat2'),...(window.PROFIL?window.PROFIL.surat():{})};document.querySelectorAll('[data-s]').forEach(i=>i.value=s0[i.dataset.s]);
  const isi=o=>document.querySelectorAll('[data-d]').forEach(i=>{if(i.dataset.d in o)i.value=o[i.dataset.d]||''});
  const buat=()=>{const s=baca('s'),d=baca('d');simpan('sekolahSurat2',s);if(d.guru)simpan('guruSurat',{t:d.guru});$('#sp').innerHTML=isiSurat($('#sj').value,d,s)};
  let murid=[],peg=[];
@@ -77,7 +78,7 @@ PG.surat=async()=>{
   return r.rows.map(x=>({nama:c(x.v,n<0?1:n),nipg:c(x.v,ip),gol:c(x.v,gl),jabg:c(x.v,jb)||(tab==='GURU'?'Guru':'Tenaga Kependidikan')})).filter(p=>p.nama)};
  const form=()=>{const j=$('#sj').value,guru=ambil('guruSurat').t||'';
   $('#sf').innerHTML=kotak(T[j][2].split('|').map(x=>fld(x.split(':'),'d')).join(''));$('#sp').innerHTML='';
-  $('#np').value=ambil('pola3_'+j).p||`${T[j][1]}/{urut}/SDN-MB01/{romawi}/{tahun}`;
+  $('#np').value=ambil('pola3_'+j).p||`${T[j][1]}/{urut}/${window.PROFIL?window.PROFIL.kode():'SDN-MB01'}/{romawi}/{tahun}`;
   isi({no:'',guru});
   const g=guru.split('\n').filter(x=>x.trim()).map(x=>x.split('\t'));
   const list=j==='pindah'||j==='terima'||j==='aktif'?murid.map(v=>[`${v[42]} - ${v[1]}`,{nama:v[1],induk:v[2],nisn:v[4],jk:v[3]==='L'?'Laki-laki':v[3]==='P'?'Perempuan':v[3],ttl:v[5],tgl_lahir:/^\d{4}-\d\d-\d\d/.test(v[6])?String(v[6]).slice(0,10):'',kelas:v[42],ortu:v[24]||v[30],alamat:v[9]}]):j==='tugas'||j==='sppd'||j==='aktifguru'?peg.length?peg.map(p=>[p.nama,p]):g.map(r=>[r[0],{nama:r[0],nipg:(r[1]||'').replace(/^NIP\s*:?\s*/i,''),gol:r[2],jabg:r[3]}]):[];
