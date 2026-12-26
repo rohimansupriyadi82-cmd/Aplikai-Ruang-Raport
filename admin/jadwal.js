@@ -4,14 +4,18 @@ NAV.splice(NAV.findIndex(n=>n[0]==='pd'),0,['jadwal','Jadwal Pelajaran','🗓️
 const H=['Waktu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const x=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const kosong=()=>Array(7).fill('');
-let kelas='',data=[],ubah=false;
+let kelas='',data=[],ubah=false,logo='',op=12;
 const gambar=()=>{$('#jt').innerHTML='<tr>'+H.map(h=>'<th>'+h).join('')+'</tr>'+data.map((r,i)=>'<tr>'+H.map((h,j)=>`<td><input data-i="${i}" data-j="${j}" value="${x(r[j])}" style="width:100%;min-width:90px">`).join('')+'</tr>').join('')};
+function lihat(){const i=$('#li');if(!i)return;i.style.display=logo?'':'none';if(logo)i.src=logo;i.style.opacity=op/100;$('#lo').value=op;$('#lv').textContent=op+'%'}
+/* perkecil agar muat di satu sel spreadsheet; PNG menjaga latar transparan */
+async function kecilkan(f){const g=await createImageBitmap(f);for(let s=500;s>=100;s-=50){const k=Math.min(1,s/Math.max(g.width,g.height)),c=document.createElement('canvas');c.width=Math.round(g.width*k);c.height=Math.round(g.height*k);c.getContext('2d').drawImage(g,0,0,c.width,c.height);const d=c.toDataURL('image/png');if(d.length<45000)return d}throw 0}
 async function muat(k){
-  try{const r=await call('j_muat',{kelas:k});kelas=r.kelas;ubah=false;
+  try{const r=await call('j_muat',{kelas:k});kelas=r.kelas;ubah=false;logo=r.logo||'';op=r.op||12;lihat();
     data=r.baris.length?r.baris:Array.from({length:8},kosong);gambar()}
   catch(e){toast(e.message,1)}}
 /* Desain cetak jadwal, F4 mendatar (330 x 215 mm) */
-function desainJadwal(kelas,data,wali){
+function desainJadwal(kelas,data,wali,logo,op){
+  const wm=/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(logo||'')?`<img class="wm" src="${logo}" style="opacity:${(+op||12)/100}">`:'';
   const e=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const hari=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],warna=[['#e5484d','#fde8e8'],['#e8890c','#fff0db'],['#b59500','#fff8cc'],['#2f9e58','#e2f6e8'],['#2b7fd4','#e3f0fd'],['#8a55c9','#f0e8fb']];
   const ikon=[[/istirahat/i,'🍱'],[/upacara/i,'🚩'],[/matematika|mtk/i,'➗'],[/indonesia/i,'📚'],[/inggris/i,'🔤'],[/sunda|daerah/i,'🎎'],[/ipas|ipa\b/i,'🔬'],[/pancasila|ppkn/i,'🦅'],[/agama|pai/i,'🕌'],[/pjok|olahraga|senam/i,'⚽'],[/seni/i,'🎨'],[/pramuka/i,'⛺']];
@@ -29,17 +33,22 @@ th{color:#fff;border-radius:3mm;font-size:13pt;padding:2mm}.w{background:#014f49
 td{border:.5mm solid;border-radius:3mm;text-align:center;font-weight:600;font-size:10pt;line-height:1.15;padding:.5mm}td i{font-style:normal;margin-right:1.5mm;font-size:13pt}
 .ist{background:repeating-linear-gradient(45deg,#fff3c4 0 4mm,#ffe69a 4mm 8mm);border-color:#f2b92f;font-size:13pt;letter-spacing:3px}
 footer{display:flex;justify-content:space-between;text-align:center;font-size:10pt;margin-top:3mm;padding:0 14mm}footer div{width:70mm}footer b{display:block;margin-top:13mm;text-decoration:underline}
+.wm{position:fixed;left:50%;top:55%;transform:translate(-50%,-50%);max-height:135mm;max-width:190mm;height:135mm;object-fit:contain;pointer-events:none;z-index:9}
 .m{align-self:center;width:auto;color:#0c7d6e;font-weight:700;font-style:italic}</style>
-<header><div><h1>🌟 JADWAL PELAJARAN 🌟</h1><p>SDN MUARA BAKTI 01 • Kabupaten Bekasi</p></div><div class="k">${e(kelas).toUpperCase()}</div></header>
+${wm}<header><div><h1>🌟 JADWAL PELAJARAN 🌟</h1><p>SDN MUARA BAKTI 01 • Kabupaten Bekasi</p></div><div class="k">${e(kelas).toUpperCase()}</div></header>
 <table><colgroup><col style="width:30mm"></colgroup><tr><th class="w">⏰ Waktu</th>${hari.map((h,i)=>`<th style="background:${warna[i][0]}">${h}</th>`).join('')}</tr>${baris}</table>
 <footer><div>Mengetahui,<br>Kepala Sekolah<b>(.................................)</b></div><div class="m">Rajin belajar, raih cita-cita! 🚀</div><div><br>Wali Kelas<b>${e(wali&&wali.nama||'(.................................)')}</b>${wali&&/^\d{18}$/.test(wali.nip)?'NIP. '+wali.nip:''}</div></footer>`;
 }
 function cetakJadwal(html){
   const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';
   f.onload=()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),60000)};f.srcdoc=html;document.body.appendChild(f)}
-function cetak(){cetakJadwal(desainJadwal(kelas,data,null))}
+function cetak(){cetakJadwal(desainJadwal(kelas,data,null,logo,op))}
 PG.jadwal=async()=>{
-  $('#m').innerHTML=head('Jadwal Pelajaran','Isi per kelas, lalu simpan.')+`<div class="card"><p><select id="jk"></select> <button id="jb">+ Baris</button> <button id="jc">Isi contoh</button> <button id="jp">Cetak F4</button> <button class="pr" id="js">Simpan</button></p><div style="overflow-x:auto"><table id="jt"></table></div></div>`;
+  $('#m').innerHTML=head('Jadwal Pelajaran','Isi per kelas, lalu simpan.')+`<div class="card"><p><select id="jk"></select> <button id="jb">+ Baris</button> <button id="jc">Isi contoh</button> <button id="jp">Cetak F4</button> <button class="pr" id="js">Simpan</button></p><div style="overflow-x:auto"><table id="jt"></table></div></div><div class="card"><h3>Logo watermark</h3><p><input type="file" id="lf" accept="image/*"> Ketebalan <input type="range" id="lo" min="3" max="40"> <b id="lv"></b></p><img id="li" alt="Pratinjau logo" style="max-height:160px"><p><button class="pr" id="ls">Simpan logo</button> <button id="lh">Hapus logo</button></p></div>`;
+  $('#lo').oninput=e=>{op=+e.target.value;lihat()};
+  $('#lf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{logo=await kecilkan(f);lihat()}catch(_){toast('Gambar tidak bisa dibaca.',1)}};
+  const simpanLogo=async()=>{try{await call('j_logo',{logo,op});toast('✓ Logo tersimpan')}catch(e){toast(e.message,1)}};
+  $('#ls').onclick=simpanLogo;$('#lh').onclick=()=>{if(confirm('Hapus logo watermark?')){logo='';lihat();simpanLogo()}};
   $('#jt').oninput=e=>{const d=e.target.dataset;data[d.i][d.j]=e.target.value;ubah=true};
   $('#jb').onclick=()=>{data.push(kosong());ubah=true;gambar()};
   $('#jc').onclick=()=>{if(data.some(r=>r.some(Boolean))&&!confirm('Ganti isian dengan contoh?'))return;
