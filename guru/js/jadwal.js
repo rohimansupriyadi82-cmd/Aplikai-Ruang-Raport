@@ -49,7 +49,7 @@ async function isiJadwal(){
   el.querySelector('iframe').srcdoc=html;el.querySelector('button').onclick=()=>cetakJadwal(html)}
 document.addEventListener('DOMContentLoaded',()=>{
   V.Jadwal=()=>{setTimeout(isiJadwal);return '<section class="pn"><div id="jdw">Memuat jadwal…</div></section>'};
-  MENU.splice(1,0,['JADWAL',['Jadwal','Jadwal Pelajaran','cal']]);
+  (MENU.find(g=>g[0]==='UTAMA')||MENU[0]).push(['Jadwal','Jadwal Pelajaran','cal']);
   /* ambil ulang dari server setiap menu dipilih */
   document.addEventListener('click',e=>{if(e.target.closest('[data-t="Jadwal"]'))simpanan={}},true);
 });
