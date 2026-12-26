@@ -1,7 +1,8 @@
 /* Jadwal pelajaran untuk aplikasi guru. Muat SEBELUM aplikasi.js */
 (()=>{
 /* Desain cetak jadwal, F4 mendatar (330 x 215 mm) */
-function desainJadwal(kelas,data,wali){
+function desainJadwal(kelas,data,wali,logo,op){
+  const wm=/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(logo||'')?`<img class="wm" src="${logo}" style="opacity:${(+op||12)/100}">`:'';
   const e=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const hari=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],warna=[['#e5484d','#fde8e8'],['#e8890c','#fff0db'],['#b59500','#fff8cc'],['#2f9e58','#e2f6e8'],['#2b7fd4','#e3f0fd'],['#8a55c9','#f0e8fb']];
   const ikon=[[/istirahat/i,'🍱'],[/upacara/i,'🚩'],[/matematika|mtk/i,'➗'],[/indonesia/i,'📚'],[/inggris/i,'🔤'],[/sunda|daerah/i,'🎎'],[/ipas|ipa\b/i,'🔬'],[/pancasila|ppkn/i,'🦅'],[/agama|pai/i,'🕌'],[/pjok|olahraga|senam/i,'⚽'],[/seni/i,'🎨'],[/pramuka/i,'⛺']];
@@ -19,8 +20,9 @@ th{color:#fff;border-radius:3mm;font-size:13pt;padding:2mm}.w{background:#014f49
 td{border:.5mm solid;border-radius:3mm;text-align:center;font-weight:600;font-size:10pt;line-height:1.15;padding:.5mm}td i{font-style:normal;margin-right:1.5mm;font-size:13pt}
 .ist{background:repeating-linear-gradient(45deg,#fff3c4 0 4mm,#ffe69a 4mm 8mm);border-color:#f2b92f;font-size:13pt;letter-spacing:3px}
 footer{display:flex;justify-content:space-between;text-align:center;font-size:10pt;margin-top:3mm;padding:0 14mm}footer div{width:70mm}footer b{display:block;margin-top:13mm;text-decoration:underline}
+.wm{position:fixed;left:50%;top:55%;transform:translate(-50%,-50%);max-height:135mm;max-width:190mm;height:135mm;object-fit:contain;pointer-events:none;z-index:9}
 .m{align-self:center;width:auto;color:#0c7d6e;font-weight:700;font-style:italic}</style>
-<header><div><h1>🌟 JADWAL PELAJARAN 🌟</h1><p>SDN MUARA BAKTI 01 • Kabupaten Bekasi</p></div><div class="k">${e(kelas).toUpperCase()}</div></header>
+${wm}<header><div><h1>🌟 JADWAL PELAJARAN 🌟</h1><p>SDN MUARA BAKTI 01 • Kabupaten Bekasi</p></div><div class="k">${e(kelas).toUpperCase()}</div></header>
 <table><colgroup><col style="width:30mm"></colgroup><tr><th class="w">⏰ Waktu</th>${hari.map((h,i)=>`<th style="background:${warna[i][0]}">${h}</th>`).join('')}</tr>${baris}</table>
 <footer><div>Mengetahui,<br>Kepala Sekolah<b>(.................................)</b></div><div class="m">Rajin belajar, raih cita-cita! 🚀</div><div><br>Wali Kelas<b>${e(wali&&wali.nama||'(.................................)')}</b>${wali&&/^\d{18}$/.test(wali.nip)?'NIP. '+wali.nip:''}</div></footer>`;
 }
@@ -44,7 +46,7 @@ async function isiJadwal(){
   for(const id of ['xp','xx'])document.getElementById(id).style.display='none';
   if(!d.ok){el.textContent=d.msg||'Jadwal gagal dimuat.';return}
   if(!d.baris.length){el.textContent='Jadwal '+d.kelas+' belum diisi Admin.';return}
-  const html=desainJadwal(d.kelas,d.baris,wali[d.kelas]),sk=Math.min(1,(el.clientWidth||1200)/1200);
+  const html=desainJadwal(d.kelas,d.baris,wali[d.kelas],d.logo,d.op),sk=Math.min(1,(el.clientWidth||1200)/1200);
   el.innerHTML=`<p><button class="bb b2">🖨️ Cetak F4</button></p><div style="width:${1200*sk}px;height:${820*sk}px;overflow:hidden;background:#fff"><iframe title="Jadwal pelajaran" style="width:1200px;height:820px;border:0;transform:scale(${sk});transform-origin:0 0"></iframe></div>`;
   el.querySelector('iframe').srcdoc=html;el.querySelector('button').onclick=()=>cetakJadwal(html)}
 document.addEventListener('DOMContentLoaded',()=>{
