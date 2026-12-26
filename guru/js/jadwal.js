@@ -33,17 +33,24 @@ window.fetch=async(a,o)=>{let q;try{q=JSON.parse(o.body)}catch(_){}
   const r=await asli(a,o);
   if(q&&q.act==='muat')r.clone().json().then(d=>{if(d.ok)wali[d.kelas]=d.wali}).catch(()=>{});
   return r};
-async function buka(){
-  if(!token)return alert('Silakan masuk dulu.');
-  const s=document.getElementById('kls');
-  let d;try{d=await(await asli(url,{method:'POST',body:JSON.stringify({act:'j_muat',token,kelas:s?s.value:''})})).json()}catch(_){return alert('Jadwal gagal dimuat. Periksa internet.')}
-  if(!d.ok)return alert(d.msg||'Jadwal gagal dimuat.');
-  if(!d.baris.length)return alert('Jadwal '+d.kelas+' belum diisi Admin.');
-  const html=desainJadwal(d.kelas,d.baris,wali[d.kelas]),l=document.createElement('div');
-  l.style.cssText='position:fixed;inset:0;z-index:9999;background:#000b;overflow:auto;padding:12px;text-align:center';
-  const sk=Math.min(1,(innerWidth-40)/1200);
-  l.innerHTML=`<p><button class="bb b2">🖨️ Cetak F4</button> <button class="bb b5">Tutup</button></p><div style="width:${1200*sk}px;height:${820*sk}px;margin:auto;overflow:hidden;background:#fff"><iframe style="width:1200px;height:820px;border:0;transform:scale(${sk});transform-origin:0 0"></iframe></div>`;
-  l.querySelector('iframe').srcdoc=html;const b=l.querySelectorAll('button');b[0].onclick=()=>cetakJadwal(html);b[1].onclick=()=>l.remove();document.body.appendChild(l)}
-const t=document.createElement('button');t.className='bb b4';t.textContent='🗓️ Jadwal';t.onclick=buka;
-const bar=document.querySelector('#bar .ac');bar.insertBefore(t,document.getElementById('pn'));
+/* Menu sidebar "Jadwal Pelajaran" */
+let simpanan={};
+async function isiJadwal(){
+  const k=document.getElementById('kls'),kelas=k&&k.value||'';
+  let d=simpanan[kelas];
+  if(!d){try{d=await(await asli(url,{method:'POST',body:JSON.stringify({act:'j_muat',token,kelas})})).json()}catch(_){d={msg:'Jadwal gagal dimuat. Periksa internet.'}}
+    if(d.ok)simpanan[kelas]=d}
+  const el=document.getElementById('jdw');if(!el)return;
+  for(const id of ['xp','xx'])document.getElementById(id).style.display='none';
+  if(!d.ok){el.textContent=d.msg||'Jadwal gagal dimuat.';return}
+  if(!d.baris.length){el.textContent='Jadwal '+d.kelas+' belum diisi Admin.';return}
+  const html=desainJadwal(d.kelas,d.baris,wali[d.kelas]),sk=Math.min(1,(el.clientWidth||1200)/1200);
+  el.innerHTML=`<p><button class="bb b2">🖨️ Cetak F4</button></p><div style="width:${1200*sk}px;height:${820*sk}px;overflow:hidden;background:#fff"><iframe title="Jadwal pelajaran" style="width:1200px;height:820px;border:0;transform:scale(${sk});transform-origin:0 0"></iframe></div>`;
+  el.querySelector('iframe').srcdoc=html;el.querySelector('button').onclick=()=>cetakJadwal(html)}
+document.addEventListener('DOMContentLoaded',()=>{
+  V.Jadwal=()=>{setTimeout(isiJadwal);return '<section class="pn"><div id="jdw">Memuat jadwal…</div></section>'};
+  MENU.splice(1,0,['JADWAL',['Jadwal','Jadwal Pelajaran','cal']]);
+  /* ambil ulang dari server setiap menu dipilih */
+  document.addEventListener('click',e=>{if(e.target.closest('[data-t="Jadwal"]'))simpanan={}},true);
+});
 })();
