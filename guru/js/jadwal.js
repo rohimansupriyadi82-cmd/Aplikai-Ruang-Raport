@@ -50,6 +50,16 @@ async function isiJadwal(){
 document.addEventListener('DOMContentLoaded',()=>{
   V.Jadwal=()=>{setTimeout(isiJadwal);return '<section class="pn"><div id="jdw">Memuat jadwal…</div></section>'};
   (MENU.find(g=>g[0]==='UTAMA')||MENU[0]).push(['Jadwal','Jadwal Pelajaran','cal']);
+  const awal=V.Beranda;
+  V.Beranda=function(){setTimeout(hariIni);return '<section class="pn" id="jhi">Memuat jadwal hari ini…</section>'+awal.apply(this,arguments)};
+  async function hariIni(){
+    const k=document.getElementById('kls'),kelas=k&&k.value||'',h=new Date().getDay();
+    let d=simpanan[kelas];
+    if(!d&&token){try{d=await(await asli(url,{method:'POST',body:JSON.stringify({act:'j_muat',token,kelas})})).json();if(d.ok)simpanan[kelas]=d}catch(_){}}
+    const el=document.getElementById('jhi');if(!el)return;
+    const r=d&&d.ok&&h?d.baris.filter(x=>x[h]):[];
+    el.innerHTML='<b>🗓️ Jadwal hari ini</b><br>';
+    el.append(r.length?r.map(x=>x[0]+' '+x[h]).join('  •  '):d&&d.ok?'Tidak ada jadwal.':'Jadwal belum dapat dimuat.')}
   /* ambil ulang dari server setiap menu dipilih */
   document.addEventListener('click',e=>{if(e.target.closest('[data-t="Jadwal"]'))simpanan={}},true);
 });
