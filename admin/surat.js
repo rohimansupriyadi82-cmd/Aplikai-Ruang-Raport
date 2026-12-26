@@ -28,6 +28,58 @@ const T={
  aktif:['Surat Keterangan Aktif Bersekolah','400.3.12.1',M+'|induk:Nomor induk|kelas:Kelas|tp:Tahun pelajaran::2026/2027|keperluan:Keperluan'],
  pengantar:['Surat Pengantar','400.3.5.15','hal:Perihal::Pengantar Pengiriman Berkas Administrasi|lamp:Lampiran::1 (Satu) Berkas|kepada:Kepada Yth.::Kepala Dinas Pendidikan Kabupaten Bekasi|cq:Cq.::Kepala Bidang Pembinaan SD|di:Di::Cikarang Pusat|rinci:Rincian (per baris: jenis berkas ; banyaknya ; keterangan):area'],
  sk:['SK Pembagian Tugas + Lampiran + Surat Tugas Guru','400.3.10.1','tp:Tahun pelajaran::2026/2027|mulai:Terhitung mulai:date|stg:Cetak juga surat tugas tiap guru? (ya / tidak)::tidak|guru:Daftar guru, tempel dari Excel (Nama, NIP, Pangkat, Jabatan, Kelas, Pagi, Siang, Jam, Ket):area']};
+/* ===== Surat BOSP ===== */
+Object.assign(T,{
+ sktim:['SK Tim Manajemen BOSP + Lampiran','400.3.10.6','ta:Tahun anggaran|rapat:Tanggal rapat pembentukan tim:date|juknis:Dasar juknis BOSP (periksa yang berlaku):area|tim:Susunan tim, per baris (Jabatan dalam tim ; Nama ; Jabatan induk):area'],
+ skbend:['SK Pengangkatan Bendahara BOS','900','nama:Nama bendahara|nipg:NIP|ttl:Tempat lahir|tgl_lahir:Tanggal lahir:date|didik:Pendidikan|alamat:Alamat|memp:Memperhatikan:area'],
+ rkas:['Rapat RKAS (Undangan, Berita Acara, Daftar Hadir)','400.3.10.8','ta:Tahun anggaran yang disusun|tglr:Tanggal rapat:date|jam:Jam::08.00 s.d. selesai|ruang:Tempat rapat::Ruang Kantor SDN Muara Bakti 01|pagu:Pagu anggaran (Rp, angka saja)|sumber:Sumber dana::Dana BOS Reguler|prioritas:Prioritas anggaran:area|komite:Nama Ketua Komite|nama:Nama Bendahara|nipg:NIP Bendahara|peserta:Peserta rapat, per baris (Nama ; Jabatan / Unsur):area']});
+const DEF={
+ sktim:{juknis:'Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 8 Tahun 2026 tentang Petunjuk Teknis Pengelolaan Dana Bantuan Operasional Satuan Pendidikan'},
+ skbend:{memp:'Surat Keputusan Bupati Bekasi Nomor : 821.2/Kep.1304-BKD/2015 tentang Pengangkatan Kepala Sekolah Dasar Negeri Muara Bakti 01 Babelan-Bekasi'},
+ rkas:{}};
+const SATU=['','Satu','Dua','Tiga','Empat','Lima','Enam','Tujuh','Delapan','Sembilan','Sepuluh','Sebelas'];
+const huruf=n=>n<12?SATU[n]:n<20?SATU[n-10]+' Belas':n<100?SATU[Math.floor(n/10)]+' Puluh '+SATU[n%10]:n<200?'Seratus '+huruf(n-100):n<1000?SATU[Math.floor(n/100)]+' Ratus '+huruf(n%100):n<2000?'Seribu '+huruf(n-1000):huruf(Math.floor(n/1000))+' Ribu '+huruf(n%1000);
+const baris=t=>(t||'').split('\n').filter(x=>x.trim()).map(x=>x.split(';').map(y=>y.trim()));
+const rupiah=v=>{const n=String(v||'').replace(/\D/g,'');return n?'Rp '+Number(n).toLocaleString('id-ID'):'Rp ..................'};
+function suratBosp(j,d,s){
+ const v=k=>d[k]||'..................',no=v('no'),hlm=a=>a.map(x=>`<section class="bsp">${x}</section>`).join('');
+ const U='SDN Muara Bakti 01',W=U+' Kecamatan Babelan Kabupaten Bekasi';
+ const bag=(k,isi)=>`<table class="p j"><tr><td style="width:34mm">${k}<td style="width:4mm">${k?':':''}<td>${isi}</table>`;
+ const ol=(a,t='1')=>`<ol type="${t}">${a.map(x=>'<li>'+x).join('')}</ol>`;
+ const putus='<p class="c"><b>MEMUTUSKAN</b></p>';
+ if(j==='sktim'){const ta=v('ta'),BOSP='Bantuan Operasional Satuan Pendidikan (BOSP)';
+  const sk=kop+`<p class="c"><b>SURAT KEPUTUSAN<br>KEPALA ${U.toUpperCase()}</b><br>Nomor : ${no}<br><br><b>PENETAPAN TIM MANAJEMEN<br>${BOSP.toUpperCase()}<br>TAHUN ANGGARAN ${ta}<br><br>KEPALA ${U.toUpperCase()}</b></p>`
+   +bag('Menimbang',ol([`Bahwa dalam rangka menindaklanjuti ketentuan Petunjuk Teknis Pengelolaan ${BOSP} Tahun Anggaran ${ta}, perlu dibentuk Tim Manajemen ${BOSP} di ${W};`,`Bahwa Tim Manajemen ${BOSP} sebagaimana dimaksud pada huruf a perlu ditetapkan dengan Surat Keputusan Kepala ${W}.`],'a'))
+   +bag('Mengingat',ol(['Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional;','Peraturan Pemerintah Nomor 17 Tahun 2010 tentang Pengelolaan dan Penyelenggaraan Pendidikan sebagaimana telah diubah dengan Peraturan Pemerintah Nomor 66 Tahun 2010;',v('juknis')+'.']))
+   +bag('Memperhatikan',`Hasil Rapat Dewan Pendidik dan Tenaga Kependidikan serta Komite ${W} pada tanggal ${BLN(d.rapat)} tentang Pembentukan Tim Manajemen ${BOSP} Tahun Anggaran ${ta}.`)
+   +putus+bag('PERTAMA',`Membentuk Tim Manajemen ${BOSP} Tahun Anggaran ${ta} ${W} dengan susunan personalia sebagaimana tercantum dalam Lampiran Surat Keputusan ini.`)
+   +bag('KEDUA',`Tim Manajemen ${BOSP} sebagaimana dimaksud pada Diktum PERTAMA mempunyai tugas dan tanggung jawab sebagai berikut:`+ol([`Merencanakan, melaksanakan, dan mengevaluasi penggunaan dana BOSP secara efektif, efisien, akuntabel, dan transparan sesuai dengan Petunjuk Teknis BOSP Tahun ${ta}.`,'Menyusun Rencana Kegiatan dan Anggaran Sekolah (RKAS) dengan melibatkan berbagai unsur di sekolah dan Komite Sekolah, serta memprioritaskan penggunaan dana untuk peningkatan mutu pembelajaran.',`Melakukan pencatatan dan pembukuan seluruh penerimaan dan pengeluaran dana BOSP sesuai standar akuntansi yang berlaku dan Petunjuk Teknis BOSP Tahun ${ta}.`,'Membuat dan menyampaikan laporan pertanggungjawaban penggunaan dana BOSP secara berkala dan tepat waktu melalui sistem aplikasi yang ditentukan oleh Kementerian.','Melakukan sosialisasi pengelolaan BOSP kepada seluruh warga sekolah dan Komite Sekolah untuk menjamin transparansi.','Memastikan tidak adanya pungutan dari peserta didik atau orang tua/wali yang terkait dengan pengelolaan BOSP.','Melakukan inventarisasi belanja modal/aset sekolah:<ul><li>Membuat daftar inventaris barang sekolah, termasuk jenis, jumlah, kondisi, dan nilai barang.<li>Mengawasi keamanan barang inventaris, termasuk pengaturan akses dan pengawasan terhadap kehilangan atau pencurian.<li>Membuat laporan inventaris barang secara berkala.<li>Memperbarui data inventaris, termasuk penambahan atau pengurangan barang.<li>Mengatur pengadaan barang, termasuk pembelian, pengiriman, dan penerimaan.<li>Mengatur penghapusan barang yang rusak, hilang, atau tidak dapat digunakan lagi.</ul>']))
+   +bag('KETIGA',`Segala biaya yang timbul sebagai akibat ditetapkannya Surat Keputusan ini tidak dibebankan pada dana ${BOSP}.`)
+   +bag('KEEMPAT','Surat Keputusan ini berlaku sejak tanggal ditetapkan, dengan ketentuan apabila di kemudian hari terdapat kekeliruan akan diperbaiki sebagaimana mestinya.')
+   +ditetapkan(s,d.tgl)+'<p><b>SALINAN</b> Keputusan ini disampaikan kepada Yth :<br>1. Tim Manajemen BOS Kabupaten Bekasi<br>2. Arsip</p>';
+  const lamp=`<div style="margin-left:40%">${tb([['Lampiran',`Keputusan Kepala ${U}`],['Nomor',no],['Tanggal',BLN(d.tgl)]],'20mm')}</div><p class="c"><b>SUSUNAN TIM MANAJEMEN BOSP<br>${U.toUpperCase()} TAHUN ANGGARAN ${ta}</b></p>`
+   +grid(['No.','Jabatan dalam Tim','Nama','Jabatan Induk'],baris(d.tim).map((r,i)=>[i+1,r[0]||'',r[1]||'',r[2]||'']))+ttd(s,d.tgl);
+  return hlm([sk,lamp])}
+ if(j==='skbend')return hlm([kop+`<p class="c"><b><u>SURAT KEPUTUSAN KEPALA SEKOLAH</u></b><br>Nomor : ${no}<br><br><b>TENTANG<br>PENGANGKATAN BENDAHARA SEKOLAH<br>${U.toUpperCase()}</b></p>`
+   +bag('Menimbang','Bahwa dalam rangka memperlancar pelaksanaan proses belajar mengajar dan tertibnya penggunaan keuangan Sekolah Dasar Negeri Muara Bakti 01.')
+   +bag('Mengingat','Undang-Undang Republik Indonesia Nomor 15 Tahun 2004 tentang Pemeriksaan Pengelolaan dan Tanggung Jawab Keuangan Negara.')
+   +bag('Memperhatikan',v('memp'))+putus+bag('Menetapkan','')
+   +bag('PERTAMA',`Mengangkat sebagai Bendahara BOS ${U}`+tb([['Nama',`<b>${v('nama')}</b>`],['NIP',d.nipg||'-'],['Tempat, tanggal lahir',v('ttl')+', '+BLN(d.tgl_lahir)],['Pendidikan',v('didik')],['Alamat',v('alamat')]],'42mm'))
+   +bag('KEDUA','Surat Keputusan ini berlaku sejak ditetapkan dan akan ditinjau kembali apabila terdapat kekeliruan dalam penetapannya.')+ditetapkan(s,d.tgl)]);
+ const ta=v('ta'),t=d.tglr?new Date(d.tglr+'T00:00'):null,hr=t?t.toLocaleDateString('id-ID',{weekday:'long'}):'........',bln=t?t.toLocaleDateString('id-ID',{month:'long'}):'........';
+ const kepala=`RAPAT PENYUSUNAN RKAS<br>TAHUN ANGGARAN ${ta}<br>${U.toUpperCase()} KECAMATAN BABELAN`;
+ const und=kop+`<table class="p"><tr><td style="width:62%">${tb([['Nomor',no],['Lampiran','-'],['Perihal',`Undangan Rapat Penyusunan RKAS Tahun Anggaran ${ta}`]],'22mm')}<td style="text-align:right">${s.tempat}, ${BLN(d.tgl)}</table><p>Kepada Yth.<br>1. Ketua Komite Sekolah<br>2. Bapak/Ibu Guru dan Staf Sekolah<br>di Tempat</p><p><b>Assalamu'alaikum Warahmatullahi Wabarakatuh,</b></p><p>Dengan hormat,</p><p>Sehubungan dengan berakhirnya tahun anggaran berjalan dan dalam rangka menyusun perencanaan program sekolah yang transparan, akuntabel, serta berorientasi pada peningkatan mutu pendidikan, kami mengundang Bapak/Ibu untuk hadir dalam rapat <b>Penyusunan Rencana Kegiatan dan Anggaran Sekolah (RKAS) Tahun Anggaran ${ta}</b> yang akan dilaksanakan pada:</p>`
+  +tb([['Hari',hr],['Tanggal',BLN(d.tglr)],['Jam',v('jam')],['Tempat',v('ruang')],['Agenda','1. Evaluasi program kerja tahun sebelumnya.<br>2. Analisis kebutuhan berdasarkan Rapor Pendidikan.<br>3. Penyusunan rencana anggaran tahun '+ta+'.<br>4. Pembahasan usulan dari tiap unsur.']])
+  +`<p>Mengingat pentingnya agenda tersebut, kami sangat mengharapkan kehadiran Bapak/Ibu tepat pada waktunya. Demikian undangan ini kami sampaikan, atas perhatian dan kerja samanya kami ucapkan terima kasih.</p><p><b>Wassalamu'alaikum Warahmatullahi Wabarakatuh.</b></p><div class="ttd">${s.jab},<br><br><br><br><b><u>${s.kepsek}</u></b><br>NIP ${s.nip}</div>`;
+ const orang=(a,b,n,nip)=>`<td style="width:50%;text-align:center">${a}<br>${b}<br><br><br><br><b><u>${n}</u></b><br>${nip?'NIP '+nip:'&nbsp;'}`;
+ const ba=`<p class="c"><b>BERITA ACARA ${kepala}</b></p><p>Pada hari ini, ${hr} tanggal <b>${t?huruf(t.getDate()).trim():'........'}</b> bulan <b>${bln}</b> tahun <b>${t?huruf(t.getFullYear()).replace(/\s+/g,' ').trim():'........'}</b>, bertempat di <b>${v('ruang')}</b>, telah dilaksanakan Rapat Penyusunan Rencana Kegiatan dan Anggaran Sekolah (RKAS) untuk Tahun Anggaran ${ta}. Rapat dihadiri oleh Kepala Sekolah, Komite Sekolah, Bendahara, serta Dewan Guru.</p><p><b>I. Agenda Rapat</b></p>`
+  +ol(['Evaluasi pelaksanaan program kerja dan anggaran tahun sebelumnya.','Sinkronisasi program kerja sekolah dengan rapor pendidikan/analisis kebutuhan.','Pembahasan detail komponen pembiayaan (honorarium, operasional, sarana prasarana, dan lain-lain).','Penetapan Draf RKAS Tahun Anggaran '+ta+'.'])
+  +'<p><b>II. Hasil Keputusan Rapat</b></p><p>Berdasarkan hasil musyawarah dan mufakat, seluruh peserta rapat menyepakati:</p>'
+  +ol([`<b>Prioritas Anggaran:</b> Alokasi anggaran diprioritaskan untuk ${v('prioritas')}.`,`<b>Besaran Anggaran:</b> Total pagu anggaran yang direncanakan sebesar <b>${rupiah(d.pagu)}</b> yang bersumber dari ${v('sumber')}.`,'<b>Penyesuaian:</b> Apabila terdapat perubahan regulasi atau jumlah pagu definitif dari pemerintah, akan dilakukan revisi RKAS melalui rapat perubahan.','<b>Transparansi:</b> Dokumen RKAS yang telah disepakati akan diinput ke dalam aplikasi ARKAS dan dipublikasikan pada papan informasi sekolah.'])
+  +`<p><b>III. Penutup</b></p><p>Demikian Berita Acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya dan menjadi dasar dalam pelaksanaan pengelolaan keuangan sekolah.</p><table class="p" style="break-inside:avoid"><tr><td><td style="text-align:center">${s.tempat}, ${BLN(d.tglr)}<tr>${orang('Mengetahui,','Ketua Komite '+U,v('komite'))}${orang('&nbsp;','Bendahara '+U,v('nama'),d.nipg||'-')}<tr><td colspan="2" style="text-align:center;padding-top:12px">Mengetahui/Menyetujui,<br>${s.jab}<br><br><br><br><b><u>${s.kepsek}</u></b><br>NIP ${s.nip}</table>`;
+ const hadir=`<p class="c"><b>DAFTAR HADIR ${kepala}</b></p><p>Hari/Tanggal : ${hr}, ${BLN(d.tglr)}</p>`+grid(['No','Nama Lengkap','Jabatan / Unsur','Tanda Tangan'],baris(d.peserta).map((r,i)=>[i+1,r[0]||'',r[1]||'',`<div style="height:8mm;width:45mm;padding-left:${i%2?22:0}mm">${i+1}.</div>`]));
+ const usul=`<p class="c"><b>RENCANA ANGGARAN DAN KEGIATAN DARI MASING-MASING UNSUR<br>TAHUN ANGGARAN ${ta}<br>${U.toUpperCase()} KECAMATAN BABELAN</b></p>${tb([['Nama',''],['Unsur',''],['Tanggal','']])}`+grid(['No','Uraian yang Dianggarkan','Jumlah','Keterangan'],Array.from({length:22},()=>['<div style="height:7mm"></div>','','','']));
+ return hlm([und,ba,hadir,usul])}
 const kop='<img src="kop.png" style="width:100%;display:block;margin-bottom:10px">';
 const tb=(a,w='35mm')=>`<table class="p">${a.map(([k,v])=>`<tr><td style="width:${w}">${k}<td style="width:4mm">:<td>${v}`).join('')}</table>`;
 const grid=(h,r)=>`<table class="g"><tr>${h.map(x=>`<th>${x}`).join('')}${r.map(a=>'<tr>'+a.map(x=>`<td>${x}`).join('')).join('')}</table>`;
@@ -36,6 +88,7 @@ const ttd=(s,t,awal)=>`<div class="ttd">${awal||`${s.tempat}, ${BLN(t)}<br>`}${s
 const ditetapkan=(s,t)=>ttd(s,t,`Ditetapkan di : ${s.tempat}<br>Pada tanggal : ${BLN(t)}<br>`);
 function isiSurat(j,d,s){const h=isiAsli(j,d,s);return window.PROFIL?window.PROFIL.terap(h):h}
 function isiAsli(j,d,s){
+ if(j==='sktim'||j==='skbend'||j==='rkas')return suratBosp(j,d,s);
  const v=k=>d[k]||'..................',no=v('no'),hlm=a=>a.map(x=>`<section>${x}</section>`).join('');
  const diri=()=>tb([['Nama',`<b>${v('nama')}</b>`],['NIP',d.nipg||'-'],['Pangkat / Gol',d.gol||'-'],['Jabatan',v('jabg')]]);
  const kepala=tb([['Nama',`<b>${s.kepsek}</b>`],['NIP',s.nip],['Jabatan',s.jab]]);
@@ -62,7 +115,7 @@ function isiAsli(j,d,s){
  const lamp=kop+'<div class="lp">'+`<p class="c"><b>PEMBAGIAN TUGAS GURU<br>DALAM PROSES BELAJAR MENGAJAR<br>TAHUN PELAJARAN ${tp}</b></p>`+grid(['No','Nama / NIP','Pangkat / Gol','Jabatan','Kelas','Pagi','Siang','Jam','Ket'],g.map((r,i)=>[i+1,`${r[0]}<br>${r[1]||''}`,...[2,3,4,5,6,7,8].map(n=>r[n]||'')])).replace('class="g"','class="g k"')+ditetapkan(s,d.tgl)+'</div>';
  const st=!/^ya/i.test(d.stg||'')?[]:g.filter(r=>/guru/i.test(r[3]||'')).map(r=>kop+judul('SURAT TUGAS',no)+tb([['Menimbang',`Bahwa untuk kelancaran proses belajar mengajar dan pemenuhan beban kerja guru pada Tahun Pelajaran ${tp}, dipandang perlu menerbitkan Surat Tugas.`],['Dasar',`Surat Keputusan Kepala SD Negeri Muara Bakti 01 Nomor ${no}.`]])+'<p class="c"><b>KEPALA SD NEGERI MUARA BAKTI 01 MEMBERI TUGAS</b></p>'+tb([['Nama',`<b>${r[0]}</b>`],['NIP',(r[1]||'-').replace(/^NIP\s*:?\s*/i,'')],['Pangkat/Gol. Ruang',r[2]||'-'],['Jabatan Guru',`${r[3]} ${r[4]||''}`]],'45mm')+`<p>Terhitung mulai tanggal ${BLN(d.mulai)} untuk mengajar dan melaksanakan tugas sebagai ${r[3]} ${r[4]||''} dengan beban ${r[7]||'24'} jam pelajaran per minggu, serta merencanakan, menilai, dan mengevaluasi hasil pembelajaran dengan penuh tanggung jawab.</p><p>Demikian Surat Tugas ini dibuat untuk dilaksanakan sebaik-baiknya.</p>`+ditetapkan(s,d.tgl));
  return hlm([sk,lamp,...st])}
-const CSS=`.kertas{font:12pt/1.4 'Times New Roman',serif;color:#000}.kertas section{break-after:page}.kertas section:last-child{break-after:auto}.kertas table{width:100%;border-collapse:collapse}.kertas td{vertical-align:top;padding:1px 3px}.kertas .g td,.kertas .g th{border:1px solid #000;padding:3px 5px}.kertas .k{font-size:10pt}.kertas tr{break-inside:avoid}.kertas .c{text-align:center}.kertas p{text-align:justify;margin:9px 0}.kertas p.c{text-align:center}.kertas ol{margin:0;padding-left:20px;text-align:justify}.kertas .h1,.kertas .h2{font-size:11.5pt}.kertas .h1{line-height:1.38}.kertas .h1 p{margin:6px 0}.kertas .h1 table{margin-bottom:6px}.kertas .j tr{break-inside:auto}.kertas .lp{font-size:10.5pt;line-height:1.25}.kertas .lp .k{font-size:9pt}.kertas .lp .g td,.kertas .lp .g th{padding:2px 4px}.kertas .kt{font:12pt/1.5 Arial,sans-serif}.kertas .h2{break-before:page;line-height:1.5}.kertas .h2 td{padding-bottom:10px}.kertas .h2 .ttd{margin-top:36px;margin-bottom:36px}.kertas .ttd{margin:20px 0 0 58%;break-inside:avoid}`;
+const CSS=`.kertas{font:12pt/1.4 'Times New Roman',serif;color:#000}.kertas section{break-after:page}.kertas section:last-child{break-after:auto}.kertas table{width:100%;border-collapse:collapse}.kertas td{vertical-align:top;padding:1px 3px}.kertas .g td,.kertas .g th{border:1px solid #000;padding:3px 5px}.kertas .k{font-size:10pt}.kertas tr{break-inside:avoid}.kertas .c{text-align:center}.kertas p{text-align:justify;margin:9px 0}.kertas p.c{text-align:center}.kertas ol{margin:0;padding-left:20px;text-align:justify}.kertas .h1,.kertas .h2{font-size:11.5pt}.kertas .h1{line-height:1.38}.kertas .h1 p{margin:6px 0}.kertas .h1 table{margin-bottom:6px}.kertas .j tr{break-inside:auto}.kertas .lp{font-size:10.5pt;line-height:1.25}.kertas .lp .k{font-size:9pt}.kertas .lp .g td,.kertas .lp .g th{padding:2px 4px}.kertas .kt{font:12pt/1.5 Arial,sans-serif}.kertas .h2{break-before:page;line-height:1.5}.kertas .h2 td{padding-bottom:10px}.kertas .h2 .ttd{margin-top:36px;margin-bottom:36px}.kertas .ttd{margin:20px 0 0 58%;break-inside:avoid}.kertas .bsp{font:11.5pt/1.35 Cambria,'Times New Roman',serif}.kertas .bsp p{margin:7px 0}.kertas .bsp ul{margin:0;padding-left:18px}.kertas .bsp .j td{padding-bottom:4px}`;
 PG.surat=async()=>{
  const ambil=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(_){return{}}},simpan=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(_){}};
  const fld=([k,l,t,a],p)=>`<label style="display:block;${t==='area'?'grid-column:1/-1':''}">${l}${t==='area'?`<textarea data-${p}="${k}" rows="5" style="width:100%"></textarea>`:`<input data-${p}="${k}" type="${t||'text'}" value="${a||''}" style="width:100%">`}</label>`;
@@ -71,28 +124,36 @@ PG.surat=async()=>{
  const baca=p=>Object.fromEntries([...document.querySelectorAll(`[data-${p}]`)].map(i=>[i.dataset[p],i.value]));
  const s0={...S0,...ambil('sekolahSurat2'),...(window.PROFIL?window.PROFIL.surat():{})};document.querySelectorAll('[data-s]').forEach(i=>i.value=s0[i.dataset.s]);
  const isi=o=>document.querySelectorAll('[data-d]').forEach(i=>{if(i.dataset.d in o)i.value=o[i.dataset.d]||''});
- const buat=()=>{const s=baca('s'),d=baca('d');simpan('sekolahSurat2',s);if(d.guru)simpan('guruSurat',{t:d.guru});$('#sp').innerHTML=isiSurat($('#sj').value,d,s)};
+ const buat=()=>{const s=baca('s'),d=baca('d');simpan('sekolahSurat2',s);const jj=$('#sj').value;if(DEF[jj]){const {no,tgl,...sisa}=d;simpan('bosp_'+jj,sisa)}if(d.guru)simpan('guruSurat',{t:d.guru});$('#sp').innerHTML=isiSurat($('#sj').value,d,s)};
  let murid=[],peg=[];
  const ambilPeg=async tab=>{const r=await call('a_baca',{tab}),kol=re=>r.head.findIndex(h=>re.test(String(h).trim())),
   n=kol(/^nama( lengkap| guru| pegawai)?$/i),ip=kol(/^nip\b/i),gl=kol(/pangkat|gol/i),jb=kol(/jabatan|jenis ptk|tugas/i),c=(v,i)=>i<0?'':String(v[i]??'').trim();
-  return r.rows.map(x=>({nama:c(x.v,n<0?1:n),nipg:c(x.v,ip),gol:c(x.v,gl),jabg:c(x.v,jb)||(tab==='GURU'?'Guru':'Tenaga Kependidikan')})).filter(p=>p.nama)};
+  const tl=kol(/^tempat lahir/i),tg=kol(/^tanggal lahir/i),dd=kol(/pendidikan/i),al=kol(/^alamat/i);
+  return r.rows.map(x=>({ttl:c(x.v,tl),tgl_lahir:c(x.v,tg).slice(0,10),didik:c(x.v,dd),alamat:c(x.v,al),nama:c(x.v,n<0?1:n),nipg:c(x.v,ip),gol:c(x.v,gl),jabg:c(x.v,jb)||(tab==='GURU'?'Guru':'Tenaga Kependidikan')})).filter(p=>p.nama)};
  const form=()=>{const j=$('#sj').value,guru=ambil('guruSurat').t||'';
   $('#sf').innerHTML=kotak(T[j][2].split('|').map(x=>fld(x.split(':'),'d')).join(''));$('#sp').innerHTML='';
   $('#np').value=ambil('pola3_'+j).p||`${T[j][1]}/{urut}/${window.PROFIL?window.PROFIL.kode():'SDN-MB01'}/{romawi}/{tahun}`;
   isi({no:'',guru});
+  if(DEF[j])isi({...DEF[j],...ambil('bosp_'+j)});
   const g=guru.split('\n').filter(x=>x.trim()).map(x=>x.split('\t'));
-  const list=j==='pindah'||j==='terima'||j==='aktif'?murid.map(v=>[`${v[42]} - ${v[1]}`,{nama:v[1],induk:v[2],nisn:v[4],jk:v[3]==='L'?'Laki-laki':v[3]==='P'?'Perempuan':v[3],ttl:v[5],tgl_lahir:/^\d{4}-\d\d-\d\d/.test(v[6])?String(v[6]).slice(0,10):'',kelas:v[42],ortu:v[24]||v[30],alamat:v[9]}]):j==='tugas'||j==='sppd'||j==='aktifguru'?peg.length?peg.map(p=>[p.nama,p]):g.map(r=>[r[0],{nama:r[0],nipg:(r[1]||'').replace(/^NIP\s*:?\s*/i,''),gol:r[2],jabg:r[3]}]):[];
+  const list=j==='pindah'||j==='terima'||j==='aktif'?murid.map(v=>[`${v[42]} - ${v[1]}`,{nama:v[1],induk:v[2],nisn:v[4],jk:v[3]==='L'?'Laki-laki':v[3]==='P'?'Perempuan':v[3],ttl:v[5],tgl_lahir:/^\d{4}-\d\d-\d\d/.test(v[6])?String(v[6]).slice(0,10):'',kelas:v[42],ortu:v[24]||v[30],alamat:v[9]}]):j==='tugas'||j==='sppd'||j==='aktifguru'||j==='skbend'||j==='rkas'?peg.length?peg.map(p=>[p.nama,p]):g.map(r=>[r[0],{nama:r[0],nipg:(r[1]||'').replace(/^NIP\s*:?\s*/i,''),gol:r[2],jabg:r[3]}]):[];
   $('#ss').hidden=!list.length;$('#ss').innerHTML='<option value="">Isi manual</option>'+list.map((x,i)=>`<option value="${i}">${esc(x[0])}</option>`).join('');
   $('#ss').onchange=e=>{const x=list[e.target.value];if(x)isi(x[1])};
   if(j==='sk'&&peg.length){$('#sf').insertAdjacentHTML('beforeend','<p><button id="ag">Isi dari data Guru &amp; Tendik</button></p>');
    $('#ag').onclick=()=>{const t=$('[data-d="guru"]');if(t.value&&!confirm('Ganti daftar yang sudah ada?'))return;t.value=peg.map(p=>[p.nama,p.nipg,p.gol,p.jabg,'','','','',''].join('\t')).join('\n')}}};
- $('#sj').onchange=form;form();
+ /* isi daftar tim / peserta dari data Guru & Tendik */
+ const formAwal=()=>{form();const j=$('#sj').value,k=j==='sktim'?'tim':j==='rkas'?'peserta':'';
+  if(!k||!peg.length)return;$('#sf').insertAdjacentHTML('beforeend','<p><button id="ab">Isi dari data Guru &amp; Tendik</button></p>');
+  $('#ab').onclick=()=>{const t=$(`[data-d="${k}"]`),ks=baca('s').kepsek;if(t.value&&!confirm('Ganti daftar yang sudah ada?'))return;
+   const lain=peg.filter(p=>p.nama.toLowerCase()!==ks.toLowerCase());
+   t.value=(j==='sktim'?[`Penanggung Jawab ; ${ks} ; ${baca('s').jab}`,...lain.map(p=>`Anggota ; ${p.nama} ; ${p.jabg}`)]:[`${ks} ; Kepala Sekolah`,...lain.map(p=>`${p.nama} ; ${p.jabg}`)]).join('\n')}};
+ $('#sj').onchange=formAwal;form();
  const aman=()=>{document.querySelectorAll('[data-d]').forEach(i=>{if(i.type!=='date')i.value=i.value.replace(/[<>]/g,'')})};
  $('#sb').onclick=()=>{aman();buat()};
- const kunciSurat=(j,d)=>j==='pindah'||j==='terima'?d.nama:j==='aktif'||j==='aktifguru'?[d.nama,d.tgl,d.keperluan].filter(Boolean).join(' | '):j==='sk'?'SK '+d.tp:[d.nama||d.kepada,d.mulai||d.tgl,d.hal].filter(Boolean).join(' | ');
+ const kunciSurat=(j,d)=>j==='pindah'||j==='terima'?d.nama:j==='aktif'||j==='aktifguru'?[d.nama,d.tgl,d.keperluan].filter(Boolean).join(' | '):j==='sk'?'SK '+d.tp:j==='sktim'?'Tim BOSP '+d.ta:j==='rkas'?'Rapat RKAS '+d.ta+' | '+d.tglr:j==='skbend'?d.nama+' | '+d.tgl:[d.nama||d.kepada,d.mulai||d.tgl,d.hal].filter(Boolean).join(' | ');
  const ambilNomor=async()=>{try{aman();const j=$('#sj').value,d=baca('d');
   const kunci=kunciSurat(j,d);
-  if(!(j==='sk'?d.tp:j==='pengantar'?d.hal:d.nama))return toast('Isi nama/perihal dulu.',1);
+  if(!(j==='sk'?d.tp:j==='sktim'||j==='rkas'?d.ta:j==='pengantar'?d.hal:d.nama))return toast('Isi nama/perihal dulu.',1);
   const r=await call('a_nomor',{jenis:j,nama:kunci,pola:$('#np').value,mulai:$('#nm').value});
   simpan('pola3_'+j,{p:$('#np').value});isi({no:r.nomor});buat();toast(r.lama?'Surat ini sudah punya nomor.':'✓ Nomor dicatat');return true}catch(e){toast(e.message,1)}};
  $('#nb').onclick=ambilNomor;
@@ -102,9 +163,16 @@ PG.surat=async()=>{
   if(!baca('d').no){if(diedit&&!confirm('Nomor surat masih kosong. Mengambil nomor akan membuat ulang pratinjau, sehingga ketikan Anda di pratinjau hilang. Lanjutkan?'))return;if(!await ambilNomor())return;diedit=false}
   else if(!$('#sp').innerHTML)buat();
   const j=$('#sj').value,d=baca('d');
+  /* cegah tanggal yang tidak masuk akal sebelum dicetak */
+  const salah=[];
+  if(DEF[j]&&!d.tgl)salah.push('Tanggal surat masih kosong.');
+  if(d.tgl&&!d.no.includes(d.tgl.slice(0,4)))salah.push('Tahun pada nomor surat berbeda dengan tahun tanggal surat.');
+  if(j==='rkas'&&d.tgl&&d.tglr&&d.tgl>d.tglr)salah.push('Tanggal undangan sesudah tanggal rapat.');
+  if(j==='sktim'&&d.tgl&&d.rapat&&d.tgl<d.rapat)salah.push('Tanggal SK sebelum tanggal rapat pembentukan tim.');
+  if(salah.length&&!confirm(salah.join('\n')+'\nTetap cetak?'))return;
   try{await call('a_keluar',{surat:{nomor:d.no,tgl:d.tgl||new Date().toLocaleDateString('sv-SE'),jenis:T[j][0],nama:kunciSurat(j,d)}})}
   catch(e){if(!confirm('Surat belum tercatat di arsip: '+e.message+'\nTetap cetak?'))return}const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-9999px;width:179mm;height:306mm;border:0';f.onload=()=>{f.contentDocument.querySelectorAll('section').forEach(sec=>{const bagian=sec.querySelector('.h1')?[sec.querySelector('.h2')]:[];const h1=sec.querySelector('.h1');(h1?[h1,...bagian]:[sec]).forEach(el=>{const maks=265*96/25.4,h=el.getBoundingClientRect().height;if(h>maks)el.style.zoom=maks/h})});f.contentWindow.print();setTimeout(()=>f.remove(),60000)};f.srcdoc=`<meta charset="utf-8"><style>@page{size:215mm 330mm;margin:12mm 18mm}body{margin:0}${CSS}</style><div class="kertas">${$('#sp').innerHTML}</div>`;document.body.appendChild(f)};
  try{murid=(await call('a_baca',{tab:'PD'})).rows.map(r=>r.v);form()}catch(x){toast(x.message,1)}
  for(const tab of ['GURU','TENDIK'])try{peg.push(...await ambilPeg(tab))}catch(x){toast('Data '+tab+' tidak terbaca: '+x.message,1)}
- form()};
+ formAwal()};
 })();
