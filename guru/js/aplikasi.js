@@ -595,7 +595,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.s
 document.addEventListener('click',e=>{if(e.target.id!='dn-p')return;const c=$('#dn').cloneNode(true);c.querySelectorAll('input,select').forEach(x=>x.replaceWith($('#dn').querySelector(x.dataset.p?`[data-p="${x.dataset.p}"]`:`[data-sk="${x.dataset.sk}"]`).value));const w=open('');if(!w)return alert('Izinkan pop-up untuk mencetak.');w.document.write(`<title>Daftar Nilai</title><style>@page{size:A4 landscape;margin:10mm}body{font:11px Arial}table{width:100%;border-collapse:collapse}th,td{border:1px solid #444;padding:3px;text-align:center}td:nth-child(2){text-align:left}</style><h3 style="text-align:center">DAFTAR NILAI PER-MAPEL - KELAS ${esc(D.sek.Kelas)}</h3><p>Mapel: ${esc(D.mapel[mp].nama)} · Semester: ${esc(D.sek.Semester)} · Tahun Ajaran ${esc(D.sek['Tahun Pelajaran'])} · KKM: ${esc(D.mapel[mp].kktp)}</p>${c.outerHTML}<p>${bbF()}<br>Sikap: A = Sangat Baik, B = Baik, C = Cukup, D = Kurang</p><p>Babelan, ................ <br>Guru Kelas<br><br><br>( ${esc(D.sek['Wali Kelas']||'................')} )</p>`);w.document.close();w.print()});}
 
 /* ===== Peran Guru PAI ===== */
-{const asli=draw,boleh=['Mapel & TP','DN','UH','UTS','SAS','NR','Nilai','Panduan'];
+{const asli=draw,boleh=['Mapel & TP','DN','UH','UTS','SAS','NR','Nilai','Panduan','Jadwal','Peringatan','Deskripsi','Grafik'];
 draw=function(){const peran=USER&&USER.peran,m=D.mapel.findIndex(x=>/agama|\bPAI\b/i.test(x.nama)),pai=peran=='Guru PAI';
 if(pai&&m>=0){mp=m;if(!boleh.includes(tab)){tab='DN';subt=''}}
 const h=asli.apply(this,arguments);
