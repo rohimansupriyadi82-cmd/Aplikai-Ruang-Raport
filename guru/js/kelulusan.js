@@ -45,7 +45,20 @@ function cetak(){
     const n={},as={};['7','8','9','10','11','12'].forEach(c=>{n[c]={};L.mapel.forEach((m,j)=>{n[c][m]=nilai(id,c,j)})});L.mapel.forEach((m,j)=>{as[m]=nilai(id,'as',j)});
     return{id:'rr'+id,nama:L.nama[i],nisn:L.nisn[i],nis:(window.RR_NIS||{})[id]||'',jk:s[2]||'',tp:k<0?'':ttl.slice(0,k),tl:k<0?ttl:ttl.slice(k+2),ayah:s[7]||'',ortu:s[7]||s[8]||'',al:s[6]||'',n,as}})};
   try{localStorage.setItem('rr_lulus',JSON.stringify(d))}catch(e){alert('Data tidak bisa disiapkan di browser ini.');return}
-  if(!open('cetak-kelulusan/index.html','_blank'))alert('Izinkan pop-up untuk membuka halaman cetak.')}
+  tampilCetak()}
+/* halaman cetak ditampilkan di dalam Ruang Rapor (bukan tab atau alamat lain) */
+function tampilCetak(){
+  if(document.getElementById('ll-layar'))return;
+  /* sudah masuk di Ruang Rapor, jadi halaman cetak tidak perlu login lagi */
+  try{sessionStorage.p6='1'}catch(e){}
+  const w=document.createElement('div');w.id='ll-layar';
+  w.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column';
+  w.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#014f49;color:#fff"><b>Cetak Dokumen Kelulusan</b><button type="button" style="padding:6px 16px;cursor:pointer">✕ Kembali ke Ruang Rapor</button></div><iframe title="Cetak Dokumen Kelulusan" style="flex:1;width:100%;border:0"></iframe>';
+  w.querySelector('button').onclick=()=>w.remove();
+  const f=w.querySelector('iframe');
+  f.onload=()=>{if(typeof f.contentWindow.doPrint!=='function'){w.remove();alert('Halaman cetak tidak ditemukan. Pastikan folder cetak-kelulusan ada di dalam folder guru.')}};
+  f.src='cetak-kelulusan/index.html';
+  document.body.appendChild(w)}
 V.LL=()=>{
   if(!boleh())return'<div class="card">Menu ini untuk kelas 6.</div>';
   if(!L||L.kelas!==KELAS){ambil();return'<div class="card">Memuat data kelulusan…</div>'}
