@@ -89,12 +89,21 @@ PG.surat=async()=>{
  $('#sj').onchange=form;form();
  const aman=()=>{document.querySelectorAll('[data-d]').forEach(i=>{if(i.type!=='date')i.value=i.value.replace(/[<>]/g,'')})};
  $('#sb').onclick=()=>{aman();buat()};
- $('#nb').onclick=async()=>{try{aman();const j=$('#sj').value,d=baca('d');
-  const kunci=j==='pindah'||j==='terima'?d.nama:j==='aktif'||j==='aktifguru'?[d.nama,d.tgl,d.keperluan].filter(Boolean).join(' | '):j==='sk'?'SK '+d.tp:[d.nama||d.kepada,d.mulai||d.tgl,d.hal].filter(Boolean).join(' | ');
+ const kunciSurat=(j,d)=>j==='pindah'||j==='terima'?d.nama:j==='aktif'||j==='aktifguru'?[d.nama,d.tgl,d.keperluan].filter(Boolean).join(' | '):j==='sk'?'SK '+d.tp:[d.nama||d.kepada,d.mulai||d.tgl,d.hal].filter(Boolean).join(' | ');
+ const ambilNomor=async()=>{try{aman();const j=$('#sj').value,d=baca('d');
+  const kunci=kunciSurat(j,d);
   if(!(j==='sk'?d.tp:j==='pengantar'?d.hal:d.nama))return toast('Isi nama/perihal dulu.',1);
   const r=await call('a_nomor',{jenis:j,nama:kunci,pola:$('#np').value,mulai:$('#nm').value});
-  simpan('pola3_'+j,{p:$('#np').value});isi({no:r.nomor});buat();toast(r.lama?'Surat ini sudah punya nomor.':'✓ Nomor dicatat')}catch(e){toast(e.message,1)}};
- $('#sc').onclick=()=>{if(!$('#sp').innerHTML){aman();buat()}const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-9999px;width:179mm;height:306mm;border:0';f.onload=()=>{f.contentDocument.querySelectorAll('section').forEach(sec=>{const bagian=sec.querySelector('.h1')?[sec.querySelector('.h2')]:[];const h1=sec.querySelector('.h1');(h1?[h1,...bagian]:[sec]).forEach(el=>{const maks=265*96/25.4,h=el.getBoundingClientRect().height;if(h>maks)el.style.zoom=maks/h})});f.contentWindow.print();setTimeout(()=>f.remove(),60000)};f.srcdoc=`<meta charset="utf-8"><style>@page{size:215mm 330mm;margin:12mm 18mm}body{margin:0}${CSS}</style><div class="kertas">${$('#sp').innerHTML}</div>`;document.body.appendChild(f)};
+  simpan('pola3_'+j,{p:$('#np').value});isi({no:r.nomor});buat();toast(r.lama?'Surat ini sudah punya nomor.':'✓ Nomor dicatat');return true}catch(e){toast(e.message,1)}};
+ $('#nb').onclick=ambilNomor;
+ let diedit=false;$('#sp').oninput=()=>{diedit=true};
+ $('#sc').onclick=async()=>{aman();
+  /* Setiap surat yang dicetak dipastikan masuk Arsip Surat */
+  if(!baca('d').no){if(diedit&&!confirm('Nomor surat masih kosong. Mengambil nomor akan membuat ulang pratinjau, sehingga ketikan Anda di pratinjau hilang. Lanjutkan?'))return;if(!await ambilNomor())return;diedit=false}
+  else if(!$('#sp').innerHTML)buat();
+  const j=$('#sj').value,d=baca('d');
+  try{await call('a_keluar',{surat:{nomor:d.no,tgl:d.tgl||new Date().toLocaleDateString('sv-SE'),jenis:T[j][0],nama:kunciSurat(j,d)}})}
+  catch(e){if(!confirm('Surat belum tercatat di arsip: '+e.message+'\nTetap cetak?'))return}const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-9999px;width:179mm;height:306mm;border:0';f.onload=()=>{f.contentDocument.querySelectorAll('section').forEach(sec=>{const bagian=sec.querySelector('.h1')?[sec.querySelector('.h2')]:[];const h1=sec.querySelector('.h1');(h1?[h1,...bagian]:[sec]).forEach(el=>{const maks=265*96/25.4,h=el.getBoundingClientRect().height;if(h>maks)el.style.zoom=maks/h})});f.contentWindow.print();setTimeout(()=>f.remove(),60000)};f.srcdoc=`<meta charset="utf-8"><style>@page{size:215mm 330mm;margin:12mm 18mm}body{margin:0}${CSS}</style><div class="kertas">${$('#sp').innerHTML}</div>`;document.body.appendChild(f)};
  try{murid=(await call('a_baca',{tab:'PD'})).rows.map(r=>r.v);form()}catch(x){toast(x.message,1)}
  for(const tab of ['GURU','TENDIK'])try{peg.push(...await ambilPeg(tab))}catch(x){toast('Data '+tab+' tidak terbaca: '+x.message,1)}
  form()};

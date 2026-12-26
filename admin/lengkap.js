@@ -30,12 +30,23 @@ PG.profil=async()=>{
 PG.arsip=async()=>{
   let data;try{data=await call('a_arsip',{})}catch(x){return toast(x.message,1)}
   const hari=new Date().toLocaleDateString('sv-SE');
-  $('#m').innerHTML=head('Arsip Surat','Surat masuk dan keluar.')+card(`<details><summary><b>➕ Catat surat masuk</b></summary>${[['terima','Tanggal diterima','date'],['nomor','Nomor surat'],['tgl','Tanggal surat','date'],['asal','Asal surat'],['hal','Perihal'],['tautan','Tautan berkas di Google Drive (boleh kosong)']].map(([k,l,t])=>`<label style="display:block">${l}<input data-sm="${k}" type="${t||'text'}" value="${k==='terima'?hari:''}" style="width:100%"></label>`).join('')}<p><button class="pr" id="ms">Simpan surat masuk</button></p></details>`)+card(`<p><select id="aj"><option value="keluar">Surat keluar</option><option value="masuk">Surat masuk</option></select> <input type="search" id="ac" placeholder="🔍 Cari nomor, nama, asal, perihal, tahun…" style="width:280px"></p><table id="at" style="width:100%"></table>`);
-  const gambar=()=>{const m=$('#aj').value==='masuk',q=$('#ac').value.toLowerCase(),rows=(m?data.masuk:data.keluar).filter(r=>r.join(' ').toLowerCase().includes(q)).reverse();
-    $('#at').innerHTML='<tr>'+(m?['Diterima','Nomor','Tgl surat','Asal','Perihal','Berkas']:['Tanggal','Nomor surat','Jenis','Nama / perihal']).map(h=>'<th>'+h).join('')+'</tr>'+(rows.map(r=>'<tr>'+(m?[...r.slice(0,5).map(e),/^https:\/\//.test(r[5])?`<a href="${e(r[5])}" target="_blank" rel="noopener">Buka</a>`:'']:[r[0],r[3],r[4],r[5]].map(e)).map(c=>'<td>'+c).join('')+'</tr>').join('')||'<tr><td colspan="6">Belum ada data.</td></tr>')};
-  gambar();$('#aj').onchange=$('#ac').oninput=gambar;
+  const waktu=v=>{const m=String(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return (m?new Date(m[3],m[2]-1,m[1]):new Date(v)).getTime()||0};
+  const tgl=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v.split('-').reverse().join('/'):v;
+  let jenis='keluar',tampil=[];
+  $('#m').innerHTML=head('Arsip Surat','Surat keluar tercatat otomatis dari menu Surat. Surat masuk dicatat di sini.')+card(`<details><summary><b>➕ Catat surat masuk</b></summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-top:10px">${[['terima','Tanggal diterima','date'],['nomor','Nomor surat'],['tgl','Tanggal surat','date'],['asal','Asal surat'],['hal','Perihal'],['tautan','Tautan berkas Google Drive (boleh kosong)']].map(([k,l,t])=>`<label>${l}<input data-sm="${k}" type="${t||'text'}" value="${k==='terima'?hari:''}" style="width:100%"></label>`).join('')}</div><p><button class="pr" id="ms">Simpan surat masuk</button></p></details>`)+card(`<p style="display:flex;gap:8px;flex-wrap:wrap"><button id="tk"></button><button id="tm"></button><input type="search" id="ac" placeholder="🔍 Cari nomor, nama, asal, perihal, tahun…" style="flex:1;min-width:220px"></p><table id="at" style="width:100%"></table>`);
+  const gambar=()=>{const m=jenis==='masuk',q=$('#ac').value.toLowerCase();
+    $('#tk').textContent=`📤 Surat Keluar (${data.keluar.length})`;$('#tm').textContent=`📥 Surat Masuk (${data.masuk.length})`;
+    $('#tk').className=m?'gh':'pr';$('#tm').className=m?'pr':'gh';
+    tampil=(m?data.masuk:data.keluar).filter(r=>(r.join(' ')+' '+tgl(r[0])).toLowerCase().includes(q)).sort((a,b)=>waktu(b[0])-waktu(a[0]));
+    const judul=m?['No','Diterima','Nomor surat','Tgl surat','Asal','Perihal','Berkas','Aksi']:['No','Tanggal','Nomor surat','Jenis','Nama / perihal','Aksi'];
+    $('#at').innerHTML='<tr>'+judul.map(h=>'<th>'+h).join('')+'</tr>'+(tampil.map((r,i)=>'<tr>'+[i+1,...(m?[e(tgl(r[0])),e(r[1]),e(tgl(r[2])),e(r[3]),e(r[4]),/^https:\/\//.test(r[5])?`<a href="${e(r[5])}" target="_blank" rel="noopener">Buka</a>`:'-']:[e(tgl(r[0])),e(r[3]),e(r[4]),e(r[5])]),`<button data-h="${i}">🗑️ Hapus</button>`].map(c=>'<td>'+c).join('')+'</tr>').join('')||`<tr><td colspan="${judul.length}">Belum ada data.</td></tr>`)};
+  gambar();$('#ac').oninput=gambar;
+  $('#tk').onclick=()=>{jenis='keluar';gambar()};$('#tm').onclick=()=>{jenis='masuk';gambar()};
+  $('#at').onclick=async ev=>{const t=ev.target.closest('[data-h]');if(!t)return;const r=tampil[t.dataset.h],m=jenis==='masuk';
+    if(!confirm(`Hapus surat ${m?'masuk':'keluar'} ini dari arsip?\n${m?r[1]+' - '+r[4]:r[3]+' - '+r[5]}`))return;t.disabled=true;
+    try{data=await call('a_arsip_hapus',{jenis,baris:r});toast('✓ Dihapus dari arsip');gambar()}catch(x){toast(x.message,1);t.disabled=false}};
   $('#ms').onclick=async ev=>{const s={};document.querySelectorAll('[data-sm]').forEach(i=>s[i.dataset.sm]=i.value);ev.target.disabled=true;
-    try{data=await call('a_masuk',{surat:s});toast('✓ Surat masuk dicatat');document.querySelectorAll('[data-sm]').forEach(i=>{if(i.dataset.sm!=='terima')i.value=''});$('#aj').value='masuk';gambar()}catch(x){toast(x.message,1)}ev.target.disabled=false}};
+    try{data=await call('a_masuk',{surat:s});toast('✓ Surat masuk dicatat');document.querySelectorAll('[data-sm]').forEach(i=>{if(i.dataset.sm!=='terima')i.value=''});jenis='masuk';gambar()}catch(x){toast(x.message,1)}ev.target.disabled=false}};
 
 PG.pantau=async()=>{
   let s,akun=[];try{s=await call('f_status');try{akun=(await call('a_akun')).akun||[]}catch(_){}}catch(x){return toast(x.message,1)}
