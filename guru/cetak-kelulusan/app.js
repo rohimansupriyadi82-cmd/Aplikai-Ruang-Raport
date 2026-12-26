@@ -543,7 +543,15 @@ const sty7=document.createElement('style');sty7.textContent=`.usr2{position:rela
 @media(max-width:900px){.utx small,.cpr{display:none}.umn{width:280px}}`;document.head.appendChild(sty7);
 
 /* terima data dari Ruang Rapor; No. Ijazah dan nomor peserta yang sudah diisi di sini dipertahankan */
-try{const x=JSON.parse(ls('rr_lulus')||'null');if(x){const lama=new Map(S.sis.map(s=>[s.nisn,s]));S.sis=[];S.n={};S.as={};S.ask={};S.bw=x.bw;
+try{const x=JSON.parse(ls('rr_lulus')||'null');if(x){
+/* cadangkan sekali data aplikasi Olah Nilai di browser ini sebelum ditimpa */
+if(ls('p6')&&!ls('p6_sebelum_rr'))ls('p6_sebelum_rr',ls('p6'));
+/* samakan nama mapel Ruang Rapor dengan nama di dokumen */
+const ALIAS=[[/agama|^pai/i,'Pend. Agama'],[/pancasila|^pp$|pkn/i,'Pendidikan Pancasila'],[/indonesia|b\.?\s*indo/i,'B. Indonesia'],[/matematika|^mtk$/i,'Matematika'],[/^ipas|alam dan sosial/i,'IPAS'],[/^seni|^sbdp/i,'Seni Budaya'],[/pjok|jasmani/i,'PJOK'],[/inggris/i,'B. Inggris'],[/sunda/i,'B. Sunda']];
+const baku=m=>(ALIAS.find(a=>a[0].test(String(m).trim()))||[0,String(m).trim()])[1],ganti=o=>Object.fromEntries(Object.entries(o||{}).map(([m,v])=>[baku(m),v]));
+x.sis.forEach(d=>{for(const k in d.n)d.n[k]=ganti(d.n[k]);d.as=ganti(d.as)});
+if(x.sis.length){const ada=Object.keys(x.sis[0].as);S.sch.ml=ada.filter(m=>!BASE.includes(m));calcMP();const kurang=BASE.filter(m=>!ada.includes(m));if(kurang.length)alert('Mapel ini tidak ada di data Ruang Rapor: '+kurang.join(', '))}
+const lama=new Map(S.sis.map(s=>[s.nisn,s]));S.sis=[];S.n={};S.as={};S.ask={};S.bw=x.bw;
 x.sis.forEach(d=>{const{n,as,...b}=d,o=lama.get(b.nisn)||{};S.sis.push({...o,...b,ij:o.ij||'',np:o.np||''});for(const k in n)(S.n[k]??={})[b.id]=n[k];S.as[b.id]={...as};S.ask[b.id]={...as}});
 S.sis.forEach(normS);localStorage.removeItem('rr_lulus');ls('p6seed','1');save()}}catch(e){alert('Data dari Ruang Rapor gagal dibaca: '+e.message)}
 if(!S.sis.length&&!ls('p6seed')){ls('p6seed','1');demo();S.sis.forEach(normS)}

@@ -53,11 +53,14 @@ function tampilCetak(){
   try{sessionStorage.p6='1'}catch(e){}
   const w=document.createElement('div');w.id='ll-layar';
   w.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;display:flex;flex-direction:column';
-  w.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#014f49;color:#fff"><b>Cetak Dokumen Kelulusan</b><button type="button" style="padding:6px 16px;cursor:pointer">✕ Kembali ke Ruang Rapor</button></div><iframe title="Cetak Dokumen Kelulusan" style="flex:1;width:100%;border:0"></iframe>';
-  w.querySelector('button').onclick=()=>w.remove();
+  const tb='padding:6px 14px;cursor:pointer;border:0;border-radius:8px';
+  w.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;background:#014f49;color:#fff"><b style="flex:1">Cetak Dokumen Kelulusan</b><button type="button" data-v="hub" style="${tb}">📋 Menu Cetak</button><button type="button" data-v="sekolah" style="${tb}">🏫 Data Sekolah &amp; Surat</button><button type="button" data-v="" style="${tb}">✕ Kembali ke Ruang Rapor</button></div><iframe title="Cetak Dokumen Kelulusan" style="flex:1;width:100%;border:0"></iframe>`;
   const f=w.querySelector('iframe');
-  f.onload=()=>{if(typeof f.contentWindow.doPrint!=='function'){w.remove();alert('Halaman cetak tidak ditemukan. Pastikan folder cetak-kelulusan ada di dalam folder guru.')}};
-  f.src='cetak-kelulusan/index.html';
+  w.querySelectorAll('button').forEach(t=>t.onclick=()=>{const v=t.dataset.v;if(!v)w.remove();else if(f.contentWindow.go)f.contentWindow.go(v)});
+  f.onload=()=>{const d=f.contentDocument;if(typeof f.contentWindow.doPrint!=='function'){w.remove();alert('Halaman cetak tidak ditemukan. Pastikan folder cetak-kelulusan ada di dalam folder guru.');return}
+    /* sembunyikan bingkai aplikasi lama; isi dokumen tidak diubah */
+    const g=d.createElement('style');g.textContent='#sb,#tb,#ft,#main>button.noprint{display:none!important}';d.head.appendChild(g)};
+  f.src='cetak-kelulusan/index.html?v=16#hub';
   document.body.appendChild(w)}
 V.LL=()=>{
   if(!boleh())return'<div class="card">Menu ini untuk kelas 6.</div>';
