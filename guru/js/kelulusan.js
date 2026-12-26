@@ -47,6 +47,15 @@ function cetak(){
   try{localStorage.setItem('rr_lulus',JSON.stringify(d))}catch(e){alert('Data tidak bisa disiapkan di browser ini.');return}
   tampilCetak()}
 /* halaman cetak ditampilkan di dalam Ruang Rapor (bukan tab atau alamat lain) */
+async function ambilNomor(){
+  const f=$('#ll-sek'),d=f&&f.contentDocument,isi=d&&d.querySelector('input[oninput*="S.sch.nosurat="]'),th=d&&d.querySelector('input[oninput*="S.sch.tahun="]');
+  if(!isi){alert('Tunggu sampai halaman Data Sekolah selesai dimuat, lalu coba lagi.');return}
+  const pola=$('#ll-pola').value.trim();if(!pola.includes('{urut}')){alert('Format nomor harus memuat {urut}.');return}
+  const tahun=(th&&th.value.trim())||String(new Date().getFullYear());
+  if(isi.value&&!confirm('Ganti nomor surat '+isi.value+' dengan nomor otomatis?'))return;
+  try{const r=await apiCall({act:'k_nomor',token:TOKEN,tahun,pola});if(r.err)throw new Error(r.msg);
+    isi.value=r.nomor;isi.dispatchEvent(new Event('input',{bubbles:true}));toast('✓ Nomor surat: '+r.nomor)}
+  catch(e){alert('Gagal mengambil nomor: '+e.message)}}
 const sembunyiBingkai=d=>{const g=d.createElement('style');g.textContent='#sb,#tb,#ft,#main>button.noprint{display:none!important}';d.head.appendChild(g)};
 function tampilCetak(){
   if(document.getElementById('ll-layar'))return;
@@ -66,7 +75,7 @@ V.KS=()=>{
   if(!boleh())return'<div class="card">Menu ini untuk kelas 6.</div>';
   try{sessionStorage.p6='1'}catch(e){}
   setTimeout(()=>{const f=document.getElementById('ll-sek');if(!f||f.src)return;f.onload=()=>sembunyiBingkai(f.contentDocument);f.src='cetak-kelulusan/index.html?v=16#sekolah'});
-  return'<div class="card"><h3>Data Sekolah</h3><small>Dipakai untuk kop, nomor surat, tanggal, dan tanda tangan dokumen kelulusan. Tersimpan otomatis di browser ini.</small></div><iframe id="ll-sek" title="Data Sekolah" style="width:100%;height:75vh;border:0;border-radius:12px"></iframe>'};
+  return'<div class="card"><h3>Data Sekolah</h3><small>Dipakai untuk kop, nomor surat, tanggal, dan tanda tangan dokumen kelulusan. Tersimpan otomatis di browser ini.</small></div><div class="card"><h3>Nomor Surat Otomatis</h3><small>Melanjutkan nomor terakhir di Admin dan masuk ke Arsip Surat. Satu tahun pelajaran mendapat satu nomor.</small><p><label>Format nomor<br><input id="ll-pola" style="width:100%;max-width:420px" value="400.3.11.1/{urut}/SD.37/{romawi}/{tahun}"></label></p><button class="p" data-ll="nomor">🔢 Ambil nomor surat</button></div><iframe id="ll-sek" title="Data Sekolah" style="width:100%;height:75vh;border:0;border-radius:12px"></iframe>'};
 V.KB=()=>{
   if(!boleh())return'<div class="card">Menu ini untuk kelas 6.</div>';
   if(!L||L.kelas!==KELAS){ambil();return'<div class="card">Memuat bobot…</div>'}
@@ -85,6 +94,7 @@ V.LL=()=>{
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='ll-file'){const f=t.files[0];t.value='';if(f)impor(f)}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.lli!=null){const v=t.value===''?'':Math.min(100,Math.max(0,+t.value));set(+t.dataset.lli,+t.dataset.llj,v)}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ll]');if(!b)return;const a=b.dataset.ll;
+  if(a==='nomor'){ambilNomor();return}
   if(a==='col'){col=b.dataset.k;draw()}else if(a==='cetak')cetak();else if(a==='simpan')simpanL();else if(a==='tpl')template();else if(a==='xls')excel(hasilBaris(),'Leger_Kelulusan.xlsx');
   else if(a==='ulang'){L=null;muat='';draw()}
   else if(a==='cfg'){const r=angka($('#kb-r').value),kkm=angka($('#kb-k').value),p=50;
