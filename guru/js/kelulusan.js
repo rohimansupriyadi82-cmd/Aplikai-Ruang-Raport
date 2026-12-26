@@ -18,7 +18,7 @@ async function ambil(){
   const k=KELAS;if(muat===k)return;muat=k;
   try{const r=await apiCall({act:'k_muat',token:TOKEN,kelas:k});if(r.err)throw new Error(r.msg);if(k!==KELAS)return;L=r;L.kelas=k;ubah={}}
   catch(e){L={kelas:k,galat:e.message}}
-  if(tab==='LL')draw()}
+  if(tab==='LL'||tab==='LC')draw()}
 function set(i,j,v){const id=L.ids[i],d=L.isi[id]||(L.isi[id]={}),a=d[col]||(d[col]=L.mapel.map(()=>''));a[j]=v;(ubah[id]||(ubah[id]={}))[col]=a}
 async function simpanL(){
   if(!Object.keys(ubah).length){toast('Tidak ada perubahan');return}
@@ -63,8 +63,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ll]'
   else if(a==='cfg'){const x=prompt('Bobot rapor % dan KKM (pisahkan dengan spasi)',`${L.cfg.r} ${L.cfg.kkm}`);if(!x)return;const[r,kkm]=x.trim().split(/\s+/).map(Number),p=50;
     try{const q=await apiCall({act:'k_cfg',token:TOKEN,kelas:L.kelas,cfg:{r,p,kkm}});if(q.err)throw new Error(q.msg);L.cfg={r,p,kkm};draw()}catch(err){alert(err.message)}}});
 addEventListener('beforeunload',e=>{if(Object.keys(ubah).length){e.preventDefault();e.returnValue=''}});
-MENU.push(['KELULUSAN',['LL','Olah Nilai Kelulusan','trophy']]);
+V.LC=()=>{
+  if(!boleh())return'<div class="card">Menu ini untuk kelas 6.</div>';
+  if(!L||L.kelas!==KELAS){ambil();return'<div class="card">Memuat data kelulusan…</div>'}
+  if(L.galat)return`<div class="card">⚠️ ${esc(L.galat)} <button data-ll="ulang">Coba lagi</button></div>`;
+  const n=L.ids.filter(id=>total(id)!=null).length;
+  return`<div class="card"><h3>Cetak Dokumen Kelulusan</h3><p>Nilai lengkap: <b>${n}</b> dari ${L.ids.length} siswa.</p><p>SKL, transkrip, leger ijazah, tanda terima, label, dan surat lainnya dicetak di halaman cetak, lewat <b>Menu Cetak (Hub)</b>.</p><div class="bar"><button class="p" data-ll="cetak">🖨 Buka halaman cetak</button><button data-t="LL">Kembali ke olah nilai</button></div></div>`};
+MENU.push(['KELULUSAN',['LL','Olah Nilai Kelulusan','trophy'],['LC','Cetak Dokumen Kelulusan','print']]);
 const lama=draw;draw=function(){if(L&&L.kelas!==KELAS){L=null;muat='';ubah={}}const h=lama.apply(this,arguments);
-  document.querySelectorAll('[data-t="LL"]').forEach(b=>b.style.display=boleh()?'':'none');
-  if(tab==='LL'){$('#xp').style.display='none';$('#xx').style.display='none'}return h};
+  document.querySelectorAll('.mi[data-t="LL"],.mi[data-t="LC"]').forEach(b=>b.style.display=boleh()?'':'none');
+  if(tab==='LL'||tab==='LC'){$('#xp').style.display='none';$('#xx').style.display='none'}return h};
 })();
