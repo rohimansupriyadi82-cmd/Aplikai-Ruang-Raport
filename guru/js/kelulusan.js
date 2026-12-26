@@ -1,6 +1,6 @@
 /* Menu Olah Nilai Kelulusan (kelas 6). Tidak mengubah nilai maupun rumus Ruang Rapor. */
 (()=>{
-const COL=[['7','Smt 7'],['8','Smt 8'],['9','Smt 9'],['10','Smt 10'],['11','Smt 11'],['12','Smt 12'],['as','AS Pengetahuan'],['ask','AS Keterampilan'],['hasil','Hasil Kelulusan']];
+const COL=[['7','Semester 7 (Kls 4)'],['8','Semester 8 (Kls 4)'],['9','Semester 9 (Kls 5)'],['10','Semester 10 (Kls 5)'],['11','Semester 11 (Kls 6)'],['12','Semester 12 (Kls 6)'],['as','Asesmen Akhir (AS)'],['hasil','Hasil Kelulusan']];
 let L=null,col='7',ubah={},muat='';
 const kelas6=()=>/^\s*(VI|6)(?![0-9I])/i.test(String(D.sek.Kelas||''));
 const boleh=()=>USER&&USER.peran!=='Guru PAI'&&kelas6();
@@ -9,8 +9,8 @@ const rata=a=>a.length&&a.every(v=>v!=null)?a.reduce((s,v)=>s+v,0)/a.length:null
 const asli=(id,c,j)=>angka(((L.isi[id]||{})[c]||[])[j]);
 /* Smt 11/12: ketikan manual, bila kosong ambil dari Ruang Rapor */
 const nilai=(id,c,j)=>{const v=asli(id,c,j);return v!=null?v:angka(((L.rapor[c]||{})[id]||[])[j])};
-function akhir(id,j){const r=['7','8','9','10','11','12'].map(c=>nilai(id,c,j)).filter(v=>v!=null),p=nilai(id,'as',j),k=nilai(id,'ask',j),C=L.cfg;
-  return !r.length||p==null||k==null?null:rata(r)*C.r/100+(p*C.p+k*(100-C.p))/100*(100-C.r)/100}
+function akhir(id,j){const r=['7','8','9','10','11','12'].map(c=>nilai(id,c,j)).filter(v=>v!=null),a=nilai(id,'as',j),C=L.cfg;
+  return !r.length||a==null?null:rata(r)*C.r/100+a*(100-C.r)/100}
 const total=id=>rata(L.mapel.map((_,j)=>akhir(id,j)));
 const ket=t=>t==null?'Belum lengkap':t>=L.cfg.kkm?'LULUS':'TIDAK LULUS';
 const f2=v=>v==null?'-':v.toFixed(2).replace('.',',');
@@ -38,21 +38,29 @@ async function impor(file){
       L.mapel.forEach((_,j)=>{const t=s(r,4+j).replace(',','.'),v=Number(t);if(t===''||!(v>=0&&v<=100))return;if(v!==nilai(L.ids[i],col,j)){set(i,j,v);n++}})}
     draw();toast(`${n} nilai masuk${lewat?', '+lewat+' siswa tidak dikenali':''}. Tekan Simpan.`)
   }catch(e){alert('File tidak bisa dibaca: '+e.message)}}
+/* kirim data ke mesin cetak aplikasi kelulusan (redaksi dokumen tetap dari aplikasi itu) */
+function cetak(){
+  if(Object.keys(ubah).length){alert('Tekan Simpan dulu.');return}
+  const d={bw:{r:L.cfg.r,a:100-L.cfg.r,p:50,k:50,kkm:L.cfg.kkm},sis:L.ids.map((id,i)=>{const s=D.siswa.find(x=>erNis(x[1])&&erNis(x[1])===erNis(L.nisn[i]))||[],ttl=String(s[4]||''),k=ttl.indexOf(', ');
+    const n={},as={};['7','8','9','10','11','12'].forEach(c=>{n[c]={};L.mapel.forEach((m,j)=>{n[c][m]=nilai(id,c,j)})});L.mapel.forEach((m,j)=>{as[m]=nilai(id,'as',j)});
+    return{id:'rr'+id,nama:L.nama[i],nisn:L.nisn[i],nis:(window.RR_NIS||{})[id]||'',jk:s[2]||'',tp:k<0?'':ttl.slice(0,k),tl:k<0?ttl:ttl.slice(k+2),ayah:s[7]||'',ortu:s[7]||s[8]||'',al:s[6]||'',n,as}})};
+  try{localStorage.setItem('rr_lulus',JSON.stringify(d))}catch(e){alert('Data tidak bisa disiapkan di browser ini.');return}
+  if(!open('cetak-kelulusan/index.html','_blank'))alert('Izinkan pop-up untuk membuka halaman cetak.')}
 V.LL=()=>{
   if(!boleh())return'<div class="card">Menu ini untuk kelas 6.</div>';
   if(!L||L.kelas!==KELAS){ambil();return'<div class="card">Memuat data kelulusan…</div>'}
   if(L.galat)return`<div class="card">⚠️ ${esc(L.galat)} <button data-ll="ulang">Coba lagi</button></div>`;
   const C=L.cfg,H=col==='hasil',adm=USER.peran==='Admin';
-  const head=`<div class="card bar"><select id="ll-col">${COL.map(([k,l])=>`<option value="${k}" ${k===col?'selected':''}>${l}</option>`).join('')}</select>${H?'<button class="p" data-ll="xls">⬇ Unduh Excel</button>':'<button class="p" data-ll="simpan">💾 Simpan</button><button data-ll="tpl">⬇ Template</button><label class="b">📥 Impor<input type="file" id="ll-file" accept=".xlsx" hidden></label>'}<small>Rapor ${C.r}% + Asesmen Akhir ${100-C.r}% (Pengetahuan ${C.p}%, Keterampilan ${100-C.p}%). Lulus bila rata-rata ≥ ${C.kkm}.${col==='11'||col==='12'?' Angka abu-abu otomatis dari Ruang Rapor.':''}</small>${adm?'<button data-ll="cfg">Atur bobot</button>':''}</div>`;
+  const head=`<div class="card bar">${COL.map(([k,l])=>`<button data-ll="col" data-k="${k}" ${k===col?'class="p"':''}>${l}</button>`).join('')}</div><div class="card bar">${H?'<button class="p" data-ll="cetak">🖨 Cetak Dokumen</button><button data-ll="xls">⬇ Unduh Excel</button>':'<button class="p" data-ll="simpan">💾 Simpan</button><button data-ll="tpl">⬇ Template</button><label class="b">📥 Impor<input type="file" id="ll-file" accept=".xlsx" hidden></label>'}<small>Rapor ${C.r}% + Asesmen Akhir ${100-C.r}%. Lulus bila rata-rata ≥ ${C.kkm}.${col==='11'||col==='12'?' Angka abu-abu otomatis dari Ruang Rapor.':''}</small>${adm?'<button data-ll="cfg">Atur bobot</button>':''}</div>`;
   const rows=H?hasilBaris().slice(1).map(r=>`<tr>${r.filter((_,k)=>k!==1).map(v=>`<td>${typeof v==='number'&&!Number.isInteger(v)?f2(v):esc(v??'-')}`).join('')}</tr>`).join('')
     :L.ids.map((id,i)=>`<tr><td>${i+1}<td style="min-width:170px">${esc(L.nama[i])}${L.mapel.map((_,j)=>{const m=asli(id,col,j),o=angka(((L.rapor[col]||{})[id]||[])[j]);return`<td><input type="number" min="0" max="100" step="any" style="width:72px" data-lli="${i}" data-llj="${j}" value="${m??''}" placeholder="${o??''}">`}).join('')}</tr>`).join('');
   return head+`<div class="tw"><table class="n2"><tr><th>No<th>Nama${L.mapel.map(m=>`<th>${m}`).join('')}${H?'<th>Rata-rata<th>Keterangan':''}</tr>${rows}</table></div>`};
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='ll-col'){col=t.value;draw()}else if(t.id==='ll-file'){const f=t.files[0];t.value='';if(f)impor(f)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='ll-file'){const f=t.files[0];t.value='';if(f)impor(f)}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.lli!=null){const v=t.value===''?'':Math.min(100,Math.max(0,+t.value));set(+t.dataset.lli,+t.dataset.llj,v)}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ll]');if(!b)return;const a=b.dataset.ll;
-  if(a==='simpan')simpanL();else if(a==='tpl')template();else if(a==='xls')excel(hasilBaris(),'Leger_Kelulusan.xlsx');
+  if(a==='col'){col=b.dataset.k;draw()}else if(a==='cetak')cetak();else if(a==='simpan')simpanL();else if(a==='tpl')template();else if(a==='xls')excel(hasilBaris(),'Leger_Kelulusan.xlsx');
   else if(a==='ulang'){L=null;muat='';draw()}
-  else if(a==='cfg'){const x=prompt('Bobot rapor %, bobot pengetahuan %, KKM (pisahkan dengan spasi)',`${L.cfg.r} ${L.cfg.p} ${L.cfg.kkm}`);if(!x)return;const[r,p,kkm]=x.trim().split(/\s+/).map(Number);
+  else if(a==='cfg'){const x=prompt('Bobot rapor % dan KKM (pisahkan dengan spasi)',`${L.cfg.r} ${L.cfg.kkm}`);if(!x)return;const[r,kkm]=x.trim().split(/\s+/).map(Number),p=50;
     try{const q=await apiCall({act:'k_cfg',token:TOKEN,kelas:L.kelas,cfg:{r,p,kkm}});if(q.err)throw new Error(q.msg);L.cfg={r,p,kkm};draw()}catch(err){alert(err.message)}}});
 addEventListener('beforeunload',e=>{if(Object.keys(ubah).length){e.preventDefault();e.returnValue=''}});
 MENU.push(['KELULUSAN',['LL','Olah Nilai Kelulusan','trophy']]);
