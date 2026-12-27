@@ -33,7 +33,32 @@ Object.assign(T,{
  sktim:['SK Tim Manajemen BOSP + Lampiran','400.3.10.6','ta:Tahun anggaran|rapat:Tanggal rapat pembentukan tim:date|juknis:Dasar juknis BOSP (periksa yang berlaku):area|tim:Susunan tim, per baris (Jabatan dalam tim ; Nama ; Jabatan induk):area'],
  skbend:['SK Pengangkatan Bendahara BOS','900','nama:Nama bendahara|nipg:NIP|ttl:Tempat lahir|tgl_lahir:Tanggal lahir:date|didik:Pendidikan|alamat:Alamat|memp:Memperhatikan:area'],
  rkas:['Rapat RKAS (Undangan, Berita Acara, Daftar Hadir)','400.3.10.8','ta:Tahun anggaran yang disusun|tglr:Tanggal rapat:date|jam:Jam::08.00 s.d. selesai|ruang:Tempat rapat::Ruang Kantor SDN Muara Bakti 01|pagu:Pagu anggaran (Rp, angka saja)|sumber:Sumber dana::Dana BOS Reguler|prioritas:Prioritas anggaran:area|komite:Nama Ketua Komite|nama:Nama Bendahara|nipg:NIP Bendahara|peserta:Peserta rapat, per baris (Nama ; Jabatan / Unsur):area']});
+Object.assign(T,{cuti:['Surat Permintaan dan Pemberian Cuti','800.1.11.3','nama:Nama pegawai|nipg:NIP|jabg:Jabatan|masa:Masa kerja (kosong = dihitung dari NIP)|unit:Unit kerja::SDN Muara Bakti 01|jenis:Jenis cuti|alasan:Alasan cuti:area|mulai:Mulai tanggal:date|selesai:Sampai tanggal:date|lama:Lama cuti (kosong = dihitung otomatis, hari kalender)|n2:Sisa cuti tahunan N-2::0|n1:Sisa cuti tahunan N-1::0|n0:Sisa cuti tahunan N::12|ket:Keterangan cuti tahunan|alamat:Alamat selama cuti:area|telp:Telepon|sifat:Sifat::-|lamp:Lampiran::-|kadis:Nama Kepala Dinas Pendidikan|nipk:NIP Kepala Dinas']});
+const CUTI=['Cuti Tahunan','Cuti Besar (Ibadah Haji)','Cuti Sakit','Cuti Melahirkan','Cuti Karena Alasan Penting','Cuti di Luar Tanggungan Negara'];
+const masaKerja=(nip,tgl)=>{const n=String(nip||'').replace(/\D/g,''),th=+n.slice(8,12),bl=+n.slice(12,14);
+ if(n.length!==18||th<1960||bl<1||bl>12)return '';const t=tgl?new Date(tgl+'T00:00'):new Date(),m=(t.getFullYear()-th)*12+t.getMonth()+1-bl;return m<0?'':`${Math.floor(m/12)} Th ${m%12} Bln`};
+const lamaCuti=(a,b)=>{if(!a||!b||b<a)return '';const x=new Date(a+'T00:00'),y=new Date(b+'T00:00');y.setDate(y.getDate()+1);
+ const bln=(y.getFullYear()-x.getFullYear())*12+y.getMonth()-x.getMonth();return x.getDate()===y.getDate()&&bln>0?bln+' Bln':Math.round((y-x)/864e5)+' Hari'};
+function suratCuti(d,s){
+ const v=k=>d[k]||'..................',pilih=Math.max(0,CUTI.indexOf(d.jenis)),c=i=>i===pilih?'✓':'';
+ const tabel=(lebar,isi)=>`<table class="f"><colgroup>${lebar.map(w=>`<col style="width:${w}%">`).join('')}</colgroup>${isi}</table>`;
+ const bab=(t,n)=>`<tr><td colspan="${n}"><b>${t}</b>`;
+ const putusan=(judul,pejabat,nama,nip)=>'<div style="height:3mm"></div>'+tabel([21,21,22,36],bab(judul,4)+'<tr><td>DISETUJUI<td>PERUBAHAN<td>DITANGGUHKAN<td>TIDAK DISETUJUI<tr><td class="k"><td><td><td>'
+  +`<tr><td colspan="3" style="border:0"><td>${pejabat}<div style="height:12mm"></div><b><u>${nama}</u></b><br>NIP : ${nip}`);
+ const jab=/plt/i.test(s.jab)?'Plt. KEPALA':'KEPALA';
+ return `<section class="cuti">${kop}<div style="text-align:right">Bekasi, ${BLN(d.tgl)}</div>`
+ +`<table class="p"><tr><td style="width:60%">${tb([['Nomor',v('no')],['Sifat',d.sifat||'-'],['Lampiran',d.lamp||'-'],['Perihal',`Permohonan Cuti<br><b><i>${(d.jenis||CUTI[0]).replace(/^Cuti /,'')}</i></b>`]],'20mm')}<td>Kepada<br>Yth. Kepala Dinas<br>Pendidikan Kabupaten Bekasi<br>di -<br>&emsp;&emsp;Tempat</table>`
+ +'<p class="c"><b>SURAT PERMINTAAN DAN PEMBERIAN CUTI</b></p>'
+ +tabel([16,34,17,33],bab('I. DATA PEGAWAI',4)+`<tr><td>Nama<td><b>${v('nama')}</b><td>NIP<td>${d.nipg||'-'}<tr><td>Jabatan<td>${v('jabg')}<td>Masa Kerja<td>${d.masa||masaKerja(d.nipg,d.tgl)||'-'}<tr><td>Unit Kerja<td>${v('unit')}<td><td>`)
+ +tabel([33,7,45,15],bab('II. JENIS CUTI YANG DIAMBIL',4)+[0,2,4].map(i=>`<tr><td>${i+1}. ${CUTI[i]}<td class="c">${c(i)}<td>${i+2}. ${CUTI[i+1]}<td class="c">${c(i+1)}`).join(''))
+ +tabel([100],bab('III. ALASAN CUTI',1)+`<tr><td>${v('alasan')}`)
+ +tabel([16,15,17,23,6,23],bab('IV. LAMANYA CUTI',6)+`<tr><td>Selama<td class="c">${d.lama||lamaCuti(d.mulai,d.selesai)||'-'}<td>Mulai Tanggal<td class="c">${BLN(d.mulai)}<td class="c">s.d<td class="c">${BLN(d.selesai)}`)
+ +tabel([14,14,18,44,10],bab('V. CATATAN CUTI',5)+`<tr><td colspan="3">1. CUTI TAHUNAN<td>2. CUTI BESAR<td class="c">${c(1)}<tr><td>Tahun<td>Sisa<td>Ket.<td>3. CUTI SAKIT<td class="c">${c(2)}<tr><td>N-2<td>${d.n2||'0'}<td rowspan="3">${d.ket||''}<td>4. CUTI MELAHIRKAN<td class="c">${c(3)}<tr><td>N-1<td>${d.n1||'0'}<td>5. CUTI KARENA ALASAN PENTING<td class="c">${c(4)}<tr><td>N<td>${d.n0||'0'}<td>6. CUTI DI LUAR TANGGUNGAN NEGARA<td class="c">${c(5)}`)
+ +tabel([60,8,32],bab('VI. ALAMAT SELAMA MENJALANKAN CUTI',3)+`<tr><td rowspan="2">${v('alamat')}<td>TELP<td>${v('telp')}<tr><td colspan="2">HORMAT SAYA<div style="height:12mm"></div><b><u>${v('nama')}</u></b><br>NIP : ${d.nipg||'-'}`)
+ +putusan('VII. PERTIMBANGAN ATASAN LANGSUNG',jab+'<br>SDN MUARA BAKTI 01',s.kepsek,s.nip)
+ +putusan('VIII. KEPUTUSAN PEJABAT YANG BERWENANG MEMBERIKAN CUTI','KEPALA DINAS PENDIDIKAN<br>KABUPATEN BEKASI',v('kadis'),v('nipk'))+'</section>'}
 const DEF={
+ cuti:{kadis:'IMAM FATUROCHMAN, ST, M.Si',nipk:'197605292002121003'},
  sktim:{juknis:'Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 8 Tahun 2026 tentang Petunjuk Teknis Pengelolaan Dana Bantuan Operasional Satuan Pendidikan'},
  skbend:{memp:'Surat Keputusan Bupati Bekasi Nomor : 821.2/Kep.1304-BKD/2015 tentang Pengangkatan Kepala Sekolah Dasar Negeri Muara Bakti 01 Babelan-Bekasi'},
  rkas:{}};
@@ -92,6 +117,7 @@ const ttd=(s,t,awal)=>`<div class="ttd">${awal||`${s.tempat}, ${BLN(t)}<br>`}${s
 const ditetapkan=(s,t)=>ttd(s,t,`Ditetapkan di : ${s.tempat}<br>Pada tanggal : ${BLN(t)}<br>`);
 function isiSurat(j,d,s){const h=isiAsli(j,d,s);return window.PROFIL?window.PROFIL.terap(h):h}
 function isiAsli(j,d,s){
+ if(j==='cuti')return suratCuti(d,s);
  if(j==='sktim'||j==='skbend'||j==='rkas')return suratBosp(j,d,s);
  const v=k=>d[k]||'..................',no=v('no'),hlm=a=>a.map(x=>`<section>${x}</section>`).join('');
  const diri=()=>tb([['Nama',`<b>${v('nama')}</b>`],['NIP',d.nipg||'-'],['Pangkat / Gol',d.gol||'-'],['Jabatan',v('jabg')]]);
@@ -119,7 +145,7 @@ function isiAsli(j,d,s){
  const lamp=kop+'<div class="lp">'+`<p class="c"><b>PEMBAGIAN TUGAS GURU<br>DALAM PROSES BELAJAR MENGAJAR<br>TAHUN PELAJARAN ${tp}</b></p>`+grid(['No','Nama / NIP','Pangkat / Gol','Jabatan','Kelas','Pagi','Siang','Jam','Ket'],g.map((r,i)=>[i+1,`${r[0]}<br>${r[1]||''}`,...[2,3,4,5,6,7,8].map(n=>r[n]||'')])).replace('class="g"','class="g k"')+ditetapkan(s,d.tgl)+'</div>';
  const st=!/^ya/i.test(d.stg||'')?[]:g.filter(r=>/guru/i.test(r[3]||'')).map(r=>kop+judul('SURAT TUGAS',no)+tb([['Menimbang',`Bahwa untuk kelancaran proses belajar mengajar dan pemenuhan beban kerja guru pada Tahun Pelajaran ${tp}, dipandang perlu menerbitkan Surat Tugas.`],['Dasar',`Surat Keputusan Kepala SD Negeri Muara Bakti 01 Nomor ${no}.`]])+'<p class="c"><b>KEPALA SD NEGERI MUARA BAKTI 01 MEMBERI TUGAS</b></p>'+tb([['Nama',`<b>${r[0]}</b>`],['NIP',(r[1]||'-').replace(/^NIP\s*:?\s*/i,'')],['Pangkat/Gol. Ruang',r[2]||'-'],['Jabatan Guru',`${r[3]} ${r[4]||''}`]],'45mm')+`<p>Terhitung mulai tanggal ${BLN(d.mulai)} untuk mengajar dan melaksanakan tugas sebagai ${r[3]} ${r[4]||''} dengan beban ${r[7]||'24'} jam pelajaran per minggu, serta merencanakan, menilai, dan mengevaluasi hasil pembelajaran dengan penuh tanggung jawab.</p><p>Demikian Surat Tugas ini dibuat untuk dilaksanakan sebaik-baiknya.</p>`+ditetapkan(s,d.tgl));
  return hlm([sk,lamp,...st])}
-const CSS=`.kertas{font:12pt/1.4 'Times New Roman',serif;color:#000}.kertas section{break-after:page}.kertas section:last-child{break-after:auto}.kertas table{width:100%;border-collapse:collapse}.kertas td{vertical-align:top;padding:1px 3px;border:0}.kertas .g td,.kertas .g th{border:1px solid #000;padding:3px 5px}.kertas .k{font-size:10pt}.kertas tr{break-inside:avoid}.kertas th{position:static;background:none;color:#000;font-size:inherit;text-align:center}.kertas .c{text-align:center}.kertas p{text-align:justify;margin:9px 0}.kertas p.c{text-align:center}.kertas ol{margin:0;padding-left:20px;text-align:justify}.kertas .h1,.kertas .h2{font-size:11.5pt}.kertas .h1{line-height:1.38}.kertas .h1 p{margin:6px 0}.kertas .h1 table{margin-bottom:6px}.kertas .j tr{break-inside:auto}.kertas .lp{font-size:10.5pt;line-height:1.25}.kertas .lp .k{font-size:9pt}.kertas .lp .g td,.kertas .lp .g th{padding:2px 4px}.kertas .kt{font:12pt/1.5 Arial,sans-serif}.kertas .h2{break-before:page;line-height:1.5}.kertas .h2 td{padding-bottom:10px}.kertas .h2 .ttd{margin-top:36px;margin-bottom:36px}.kertas .ttd{margin:20px 0 0 58%;break-inside:avoid}.kertas .bsp{font:11.5pt/1.35 Cambria,'Times New Roman',serif}.kertas .bsp p{margin:7px 0}.kertas .bsp ul{margin:0;padding-left:18px}.kertas .bsp .j td{padding-bottom:4px}`;
+const CSS=`.kertas{font:12pt/1.4 'Times New Roman',serif;color:#000}.kertas section{break-after:page}.kertas section:last-child{break-after:auto}.kertas table{width:100%;border-collapse:collapse}.kertas td{vertical-align:top;padding:1px 3px;border:0}.kertas .g td,.kertas .g th{border:1px solid #000;padding:3px 5px}.kertas .k{font-size:10pt}.kertas tr{break-inside:avoid}.kertas th{position:static;background:none;color:#000;font-size:inherit;text-align:center}.kertas .c{text-align:center}.kertas p{text-align:justify;margin:9px 0}.kertas p.c{text-align:center}.kertas ol{margin:0;padding-left:20px;text-align:justify}.kertas .h1,.kertas .h2{font-size:11.5pt}.kertas .h1{line-height:1.38}.kertas .h1 p{margin:6px 0}.kertas .h1 table{margin-bottom:6px}.kertas .j tr{break-inside:auto}.kertas .lp{font-size:10.5pt;line-height:1.25}.kertas .lp .k{font-size:9pt}.kertas .lp .g td,.kertas .lp .g th{padding:2px 4px}.kertas .kt{font:12pt/1.5 Arial,sans-serif}.kertas .h2{break-before:page;line-height:1.5}.kertas .h2 td{padding-bottom:10px}.kertas .h2 .ttd{margin-top:36px;margin-bottom:36px}.kertas .ttd{margin:20px 0 0 58%;break-inside:avoid}.kertas .cuti{font:10pt/1.12 'Times New Roman',serif}.kertas .cuti p{margin:4px 0}.kertas .cuti>img{height:29mm;object-fit:contain}.kertas .cuti table{width:99.8%}.kertas .cuti .f{table-layout:fixed}.kertas .cuti .f td{border:1px solid #000;padding:0 4px}.kertas .cuti .f .k{height:5mm}.kertas .cuti .f+.f{margin-top:-1px}.kertas .bsp{font:11.5pt/1.35 Cambria,'Times New Roman',serif}.kertas .bsp p{margin:7px 0}.kertas .bsp ul{margin:0;padding-left:18px}.kertas .bsp .j td{padding-bottom:4px}`;
 PG.surat=async()=>{
  const ambil=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(_){return{}}},simpan=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o))}catch(_){}};
  const fld=([k,l,t,a],p)=>`<label style="display:block;${t==='area'?'grid-column:1/-1':''}">${l}${t==='area'?`<textarea data-${p}="${k}" rows="5" style="width:100%"></textarea>`:`<input data-${p}="${k}" type="${t||'text'}" value="${a||''}" style="width:100%">`}</label>`;
@@ -128,19 +154,21 @@ PG.surat=async()=>{
  const baca=p=>Object.fromEntries([...document.querySelectorAll(`[data-${p}]`)].map(i=>[i.dataset[p],i.value]));
  const s0={...S0,...ambil('sekolahSurat2'),...(window.PROFIL?window.PROFIL.surat():{})};document.querySelectorAll('[data-s]').forEach(i=>i.value=s0[i.dataset.s]);
  const isi=o=>document.querySelectorAll('[data-d]').forEach(i=>{if(i.dataset.d in o)i.value=o[i.dataset.d]||''});
- const buat=()=>{const s=baca('s'),d=baca('d');simpan('sekolahSurat2',s);const jj=$('#sj').value;if(DEF[jj]){const {no,tgl,...sisa}=d;simpan('bosp_'+jj,sisa)}if(d.guru)simpan('guruSurat',{t:d.guru});$('#sp').innerHTML=isiSurat($('#sj').value,d,s)};
+ const buat=()=>{const s=baca('s'),d=baca('d');simpan('sekolahSurat2',s);const jj=$('#sj').value;if(DEF[jj]){const {no,tgl,...sisa}=d;simpan('bosp_'+jj,jj==='cuti'?{kadis:d.kadis,nipk:d.nipk}:sisa)}if(d.guru)simpan('guruSurat',{t:d.guru});$('#sp').innerHTML=isiSurat($('#sj').value,d,s)};
  let murid=[],peg=[];
  const ambilPeg=async tab=>{const r=await call('a_baca',{tab}),kol=re=>r.head.findIndex(h=>re.test(String(h).trim())),
   n=kol(/^nama( lengkap| guru| pegawai)?$/i),ip=kol(/^nip\b/i),gl=kol(/pangkat|gol/i),jb=kol(/jabatan|jenis ptk|tugas/i),c=(v,i)=>i<0?'':String(v[i]??'').trim();
   const tl=kol(/^tempat lahir/i),tg=kol(/^tanggal lahir/i),dd=kol(/pendidikan/i),al=kol(/^alamat/i);
-  return r.rows.map(x=>({ttl:c(x.v,tl),tgl_lahir:c(x.v,tg).slice(0,10),didik:c(x.v,dd),alamat:c(x.v,al),nama:c(x.v,n<0?1:n),nipg:c(x.v,ip),gol:c(x.v,gl),jabg:c(x.v,jb)||(tab==='GURU'?'Guru':'Tenaga Kependidikan')})).filter(p=>p.nama)};
+  const hp=kol(/^(no\.? ?)?(hp|telp|telepon)/i);
+  return r.rows.map(x=>({telp:c(x.v,hp),ttl:c(x.v,tl),tgl_lahir:c(x.v,tg).slice(0,10),didik:c(x.v,dd),alamat:c(x.v,al),nama:c(x.v,n<0?1:n),nipg:c(x.v,ip),gol:c(x.v,gl),jabg:c(x.v,jb)||(tab==='GURU'?'Guru':'Tenaga Kependidikan')})).filter(p=>p.nama)};
  const form=()=>{const j=$('#sj').value,guru=ambil('guruSurat').t||'';
   $('#sf').innerHTML=kotak(T[j][2].split('|').map(x=>fld(x.split(':'),'d')).join(''));$('#sp').innerHTML='';
-  $('#np').value=ambil('pola3_'+j).p||`${T[j][1]}/{urut}/${window.PROFIL?window.PROFIL.kode():'SDN-MB01'}/{romawi}/{tahun}`;
+  $('#np').value=ambil('pola3_'+j).p||j==='cuti'&&'800.1.11.3/{urut}/SD.37/{romawi}/{tahun}'||`${T[j][1]}/{urut}/${window.PROFIL?window.PROFIL.kode():'SDN-MB01'}/{romawi}/{tahun}`;
   isi({no:'',guru});
   if(DEF[j])isi({...DEF[j],...ambil('bosp_'+j)});
+  const jc=$('[data-d="jenis"]');if(j==='cuti'&&jc)jc.outerHTML=`<select data-d="jenis" style="width:100%">${CUTI.map(x=>`<option>${x}</option>`).join('')}</select>`;
   const g=guru.split('\n').filter(x=>x.trim()).map(x=>x.split('\t'));
-  const list=j==='pindah'||j==='terima'||j==='aktif'?murid.map(v=>[`${v[42]} - ${v[1]}`,{nama:v[1],induk:v[2],nisn:v[4],jk:v[3]==='L'?'Laki-laki':v[3]==='P'?'Perempuan':v[3],ttl:v[5],tgl_lahir:/^\d{4}-\d\d-\d\d/.test(v[6])?String(v[6]).slice(0,10):'',kelas:v[42],ortu:v[24]||v[30],alamat:v[9]}]):j==='tugas'||j==='sppd'||j==='aktifguru'||j==='skbend'||j==='rkas'?peg.length?peg.map(p=>[p.nama,p]):g.map(r=>[r[0],{nama:r[0],nipg:(r[1]||'').replace(/^NIP\s*:?\s*/i,''),gol:r[2],jabg:r[3]}]):[];
+  const list=j==='pindah'||j==='terima'||j==='aktif'?murid.map(v=>[`${v[42]} - ${v[1]}`,{nama:v[1],induk:v[2],nisn:v[4],jk:v[3]==='L'?'Laki-laki':v[3]==='P'?'Perempuan':v[3],ttl:v[5],tgl_lahir:/^\d{4}-\d\d-\d\d/.test(v[6])?String(v[6]).slice(0,10):'',kelas:v[42],ortu:v[24]||v[30],alamat:v[9]}]):j==='tugas'||j==='sppd'||j==='aktifguru'||j==='skbend'||j==='rkas'||j==='cuti'?peg.length?peg.map(p=>[p.nama,p]):g.map(r=>[r[0],{nama:r[0],nipg:(r[1]||'').replace(/^NIP\s*:?\s*/i,''),gol:r[2],jabg:r[3]}]):[];
   $('#ss').hidden=!list.length;$('#ss').innerHTML='<option value="">Isi manual</option>'+list.map((x,i)=>`<option value="${i}">${esc(x[0])}</option>`).join('');
   $('#ss').onchange=e=>{const x=list[e.target.value];if(x)isi(x[1])};
   if(j==='sk'&&peg.length){$('#sf').insertAdjacentHTML('beforeend','<p><button id="ag">Isi dari data Guru &amp; Tendik</button></p>');
@@ -157,7 +185,7 @@ PG.surat=async()=>{
  /* pratinjau ikut berubah setiap isian diganti */
  const segar=()=>{if($('#sp').innerHTML&&!diedit){aman();buat()}};
  $('#sj').closest('.card').addEventListener('change',e=>{if(e.target.matches('[data-d],[data-s]')){if(diedit&&confirm('Perbarui pratinjau? Ketikan Anda langsung di pratinjau akan hilang.'))diedit=false;segar()}else if(e.target.id==='ss')segar()});
- const kunciSurat=(j,d)=>j==='pindah'||j==='terima'?d.nama:j==='aktif'||j==='aktifguru'?[d.nama,d.tgl,d.keperluan].filter(Boolean).join(' | '):j==='sk'?'SK '+d.tp:j==='sktim'?'Tim BOSP '+d.ta:j==='rkas'?'Rapat RKAS '+d.ta+' | '+d.tglr:j==='skbend'?d.nama+' | '+d.tgl:[d.nama||d.kepada,d.mulai||d.tgl,d.hal].filter(Boolean).join(' | ');
+ const kunciSurat=(j,d)=>j==='pindah'||j==='terima'?d.nama:j==='aktif'||j==='aktifguru'?[d.nama,d.tgl,d.keperluan].filter(Boolean).join(' | '):j==='sk'?'SK '+d.tp:j==='cuti'?d.nama+' | '+d.mulai:j==='sktim'?'Tim BOSP '+d.ta:j==='rkas'?'Rapat RKAS '+d.ta+' | '+d.tglr:j==='skbend'?d.nama+' | '+d.tgl:[d.nama||d.kepada,d.mulai||d.tgl,d.hal].filter(Boolean).join(' | ');
  const ambilNomor=async()=>{try{aman();const j=$('#sj').value,d=baca('d');
   const kunci=kunciSurat(j,d);
   if(!(j==='sk'?d.tp:j==='sktim'||j==='rkas'?d.ta:j==='pengantar'?d.hal:d.nama))return toast('Isi nama/perihal dulu.',1);
@@ -176,6 +204,7 @@ PG.surat=async()=>{
   if(d.tgl&&!d.no.includes(d.tgl.slice(0,4)))salah.push('Tahun pada nomor surat berbeda dengan tahun tanggal surat.');
   if(j==='rkas'&&d.tgl&&d.tglr&&d.tgl>d.tglr)salah.push('Tanggal undangan sesudah tanggal rapat.');
   if(j==='sktim'&&d.tgl&&d.rapat&&d.tgl<d.rapat)salah.push('Tanggal SK sebelum tanggal rapat pembentukan tim.');
+  if(j==='cuti'&&(!d.mulai||!d.selesai||d.selesai<d.mulai))salah.push('Tanggal mulai/selesai cuti belum benar.');
   if(salah.length&&!confirm(salah.join('\n')+'\nTetap cetak?'))return;
   try{await call('a_keluar',{surat:{nomor:d.no,tgl:d.tgl||new Date().toLocaleDateString('sv-SE'),jenis:T[j][0],nama:kunciSurat(j,d)}})}
   catch(e){if(!confirm('Surat belum tercatat di arsip: '+e.message+'\nTetap cetak?'))return}const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-9999px;width:179mm;height:306mm;border:0';f.onload=()=>{f.contentDocument.querySelectorAll('section').forEach(sec=>{const bagian=sec.querySelector('.h1')?[sec.querySelector('.h2')]:[];const h1=sec.querySelector('.h1');(h1?[h1,...bagian]:[sec]).forEach(el=>{const maks=265*96/25.4,h=el.getBoundingClientRect().height;if(h>maks)el.style.zoom=maks/h})});f.contentWindow.print();setTimeout(()=>f.remove(),60000)};f.srcdoc=`<meta charset="utf-8"><style>@page{size:215mm 330mm;margin:12mm 18mm}body{margin:0}${CSS}</style><div class="kertas">${$('#sp').innerHTML}</div>`;document.body.appendChild(f)};
