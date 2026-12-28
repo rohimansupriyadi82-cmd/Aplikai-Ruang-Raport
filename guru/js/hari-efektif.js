@@ -41,17 +41,35 @@ function tabel(){
  const r=Object.entries(bln).map(([k,v],i)=>{H+=v.he;M+=v.me;return `<tr><td>${i+1}</td><td style="text-align:left">${BL[+k.slice(5)-1]} ${k.slice(0,4)}</td><td>${v.me}</td><td>${v.he}</td></tr>`}).join('');
  return `<table style="width:100%;border-collapse:collapse;text-align:center" border="1" cellpadding="6"><tr><th>No<th>Bulan<th>Minggu Efektif<th>Hari Efektif</tr>${r}<tr><th colspan="2">Jumlah<th>${M}<th>${H}</tr></table>`;
 }
+const HR=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+function urai(){
+ const{L}=hitung(),N=HR.slice(0,hs),mg={},bh={};
+ for(let d=new Date(SM[smt].a+'T12:00');iso(d)<=SM[smt].z;d.setDate(d.getDate()+1)){
+  const s=iso(d),w=d.getDay();if(w==0||(hs==5&&w==6))continue;
+  const kam=new Date(d);kam.setDate(d.getDate()+4-w);
+  const m=mg[iso(kam)]??={a:s,z:s,n:0,ket:[]};m.z=s;
+  const b=bh[s.slice(0,7)]??=Array(hs).fill(0),l=L.find(x=>s>=x[1]&&s<=(x[2]||x[1]));
+  if(l){if(!m.ket.includes(l[3]))m.ket.push(l[3])}else{m.n++;b[w-1]++}
+ }
+ const T='<table style="width:100%;border-collapse:collapse;text-align:center;margin-bottom:12px" border="1" cellpadding="4">',nb=k=>BL[+k.slice(5,7)-1]+' '+k.slice(0,4);
+ const jml=N.map((_,i)=>Object.values(bh).reduce((t,b)=>t+b[i],0));
+ const a=`<h4>Uraian per nama hari</h4>${T}<tr><th>Bulan${N.map(h=>'<th>'+h).join('')}<th>Jumlah</tr>${Object.entries(bh).map(([k,b])=>`<tr><td>${nb(k)}${b.map(x=>'<td>'+x).join('')}<td><b>${b.reduce((t,x)=>t+x,0)}</b></tr>`).join('')}<tr><th>Jumlah${jml.map(x=>'<th>'+x).join('')}<th>${jml.reduce((t,x)=>t+x,0)}</tr></table>`;
+ let lama='',no=0;
+ const r=Object.entries(mg).map(([k,m])=>{const bl=k.slice(0,7);no=bl==lama?no+1:1;const h=bl==lama?'':`<tr><th colspan="5">${nb(bl)}</tr>`;lama=bl;
+  return h+`<tr><td>${no}<td>${tg(m.a)} – ${tg(m.z)}<td>${m.n}<td>${m.n>=3?'Efektif':'Tidak efektif'}<td style="text-align:left">${m.ket.map(esc).join(', ')||'-'}</tr>`}).join('');
+ return a+`<h4>Uraian per minggu</h4>${T}<tr><th>Minggu ke<th>Tanggal<th>Hari Efektif<th>Status<th>Keterangan Libur</tr>${r}</table>`;
+}
 function cetak(){
  const S=D.sek,w=open('','_blank');if(!w)return alert('Izinkan pop-up untuk mencetak.');
  const lb=hitung().L.map(m=>`<li>${tg(m[1])}${m[2]?' – '+tg(m[2]):''}: ${esc(m[3])}</li>`).join('');
  const ttd=(j,n,p)=>`<div>${j}<br><br><br><br><br><b><u>${esc(n||'..............................')}</u></b><br>NIP. ${esc(p||'..............................')}</div>`;
  w.document.write(`<!doctype html><meta charset="utf-8"><title>Hari Efektif Semester ${smt}</title><style>@page{size:215mm 330mm;margin:15mm}body{font:11pt Arial}h3{text-align:center}ul{columns:2;font-size:9pt}.t{display:flex;justify-content:space-between;text-align:center;margin-top:10mm;break-inside:avoid}</style>
-<h3>RINCIAN MINGGU DAN HARI EFEKTIF<br>${esc(S['Nama Sekolah']||'')}<br>SEMESTER ${smt} TAHUN PELAJARAN 2026/2027</h3><p>${hs} hari sekolah per minggu</p>${tabel()}<p>Hari libur yang diperhitungkan:</p><ul>${lb}</ul>
+<h3>RINCIAN MINGGU DAN HARI EFEKTIF<br>${esc(S['Nama Sekolah']||'')}<br>SEMESTER ${smt} TAHUN PELAJARAN 2026/2027</h3><p>${hs} hari sekolah per minggu</p>${tabel()}${urai()}<p>Hari libur yang diperhitungkan:</p><ul>${lb}</ul>
 <div class="t">${ttd('<br>Mengetahui,<br>Kepala Sekolah',S['Kepala Sekolah'],S['NIP Kepala Sekolah'])}${ttd('Babelan, ....................<br><br>Wali Kelas',typeof USER!='undefined'&&USER&&USER.peran=='Wali Kelas'?USER.nama:'','')}</div>`);
  w.document.close();setTimeout(()=>w.print(),400);
 }
 V.HE=()=>{smt=smt||(+D.sek.Semester==2?2:1);
- return `<div class="card"><h3>Hari Efektif 2026/2027</h3><p><label>Semester <select id="he-s"><option value="1" ${smt==1?'selected':''}>1 (Ganjil)</option><option value="2" ${smt==2?'selected':''}>2 (Genap)</option></select></label> <label>Sekolah <select id="he-h"><option value="6" ${hs==6?'selected':''}>6 hari</option><option value="5" ${hs==5?'selected':''}>5 hari</option></select></label> <button type="button" id="he-c">🖨️ Cetak / Simpan PDF</button></p>${tabel()}
+ return `<div class="card"><h3>Hari Efektif 2026/2027</h3><p><label>Semester <select id="he-s"><option value="1" ${smt==1?'selected':''}>1 (Ganjil)</option><option value="2" ${smt==2?'selected':''}>2 (Genap)</option></select></label> <label>Sekolah <select id="he-h"><option value="6" ${hs==6?'selected':''}>6 hari</option><option value="5" ${hs==5?'selected':''}>5 hari</option></select></label> <button type="button" id="he-c">🖨️ Cetak / Simpan PDF</button></p>${tabel()}<div style="overflow-x:auto">${urai()}</div>
 <p><b>Daftar libur</b> (boleh ditambah, satu per baris: 2027-04-05 Keterangan)</p><textarea id="he-l" rows="10" style="width:100%">${esc(teks())}</textarea></div>`};
 document.addEventListener('change',e=>{const t=e.target;if(t.id=='he-s')smt=+t.value;else if(t.id=='he-h')hs=+t.value;else if(t.id=='he-l')tulis('he-libur-'+smt,t.value);else return;e.stopPropagation();draw()},true);
 document.addEventListener('click',e=>{if(e.target.closest('#he-c'))cetak()});
