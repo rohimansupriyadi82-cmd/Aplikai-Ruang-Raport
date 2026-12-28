@@ -5,7 +5,7 @@ const agama=m=>/agama|\bPAI\b/i.test(D.mapel[m].nama);
 /* aturan peran sama dengan layar: Guru PAI hanya PAI, wali kelas tidak mengisi PAI */
 const boleh=m=>!USER||(USER.peran==='Guru PAI'?agama(m):!(USER.peran==='Wali Kelas'&&agama(m)));
 const perMapel=j=>j==='DN'||j==='UH';
-const kolom=j=>j==='DN'?[0,1,2].map(k=>({h:'Tugas '+(k+1),m:mp,f:'g',k})):
+const kolom=j=>j==='DN'?[0,1,2,3].map(k=>({h:'LM'+(k+1),m:mp,f:'g',k})):
   j==='UH'?Array.from({length:jmlUH(mp)},(_,k)=>({h:'UH '+(k+1),m:mp,f:'f',k})):
   D.mapel.map((M,m)=>({h:M.nama,m,f:j==='UTS'?'u':'s',k:0})).filter(c=>boleh(c.m));
 const baca=(c,i)=>{const n=nil(c.m,i);return c.f==='u'?n.u:(n[c.f]||[])[c.k]};
@@ -53,7 +53,7 @@ async function impor(j,file){
   if(perMapel(j)){const m=D.mapel.findIndex(M=>M.nama===meta(3));if(m<0){alert('Mapel "'+meta(3)+'" tidak ada.');return}if(!boleh(m)){alert('Mapel ini diisi oleh guru lain.');return}mp=m}
   /* kolom dikenali dari judulnya */
   const semua=j==='UH'?Array.from({length:10},(_,k)=>({h:'UH '+(k+1),m:mp,f:'f',k})):kolom(j),peta=[];
-  ws.getRow(3).eachCell((c,n)=>{if(n>3){const x=semua.find(y=>y.h===isi(c));if(x)peta.push([n,x])}});
+  ws.getRow(3).eachCell((c,n)=>{if(n>3){const x=semua.find(y=>y.h===String(isi(c)).replace(/^Tugas (\d)$/,'LM$1'));if(x)peta.push([n,x])}});
   const ubah=[],salah=[],asing=[],kena=new Set();
   ws.eachRow((row,r)=>{if(r<4)return;const nisn=erNis(isi(row.getCell(2))),nama=erNama(isi(row.getCell(3)));if(!nisn&&!nama)return;
     let i=nisn?D.siswa.findIndex(s=>erNis(s[1])===nisn):-1;if(i<0){const sm=D.siswa.map((s,k)=>erNama(s[0])===nama?k:-1).filter(k=>k>=0);if(sm.length===1)i=sm[0]}
