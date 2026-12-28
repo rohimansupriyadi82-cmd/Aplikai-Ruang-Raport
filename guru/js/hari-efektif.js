@@ -36,9 +36,22 @@ function hitung(){
  for(const[k,n]of Object.entries(mg)){const b=bln[k.slice(0,7)];if(b&&n>=3)b.me++}
  return{bln,L};
 }
+const IK=['🎆','💝','🌷','🌙','🌻','🌈','🎒','🎈','📚','🍂','☔','🎉'];
+const CSS=`.hew table{border:0!important;border-radius:14px;overflow:hidden;background:#fff;color:#243}
+.hew td,.hew th{border:1px solid #e4e7f5}
+.hew th{background:linear-gradient(135deg,#7b5cff,#ff6fae);color:#fff}
+.hew tr:nth-child(even) td{background:#fff7e6}.hew tr:nth-child(odd) td{background:#eefaff}
+.hew h4{background:#e8fff1;color:#176b45;border-left:6px solid #2ec27e;border-radius:10px;padding:8px 12px}
+.hek{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.hek div{flex:1;min-width:130px;border-radius:18px;padding:12px;text-align:center;color:#fff;font-weight:700}
+.hek b{display:block;font-size:28px}
+.hew,.hew *{-webkit-print-color-adjust:exact;print-color-adjust:exact}`;
+document.head.insertAdjacentHTML('beforeend','<style>'+CSS+'</style>');
+function kartu(){const v=Object.values(hitung().bln),H=v.reduce((t,x)=>t+x.he,0),M=v.reduce((t,x)=>t+x.me,0);
+ return '<div class="hek">'+[['📅',M,'Minggu Efektif','#0f9d8a,#2ec27e'],['✏️',H,'Hari Efektif','#1e88e5,#6a5cff'],['🏫',hs,'Hari Sekolah / Minggu','#ff8a00,#ff5c8a']].map(c=>`<div style="background:linear-gradient(135deg,${c[3]})">${c[0]}<b>${c[1]}</b>${c[2]}</div>`).join('')+'</div>'}
 function tabel(){
  const{bln}=hitung();let H=0,M=0;
- const r=Object.entries(bln).map(([k,v],i)=>{H+=v.he;M+=v.me;return `<tr><td>${i+1}</td><td style="text-align:left">${BL[+k.slice(5)-1]} ${k.slice(0,4)}</td><td>${v.me}</td><td>${v.he}</td></tr>`}).join('');
+ const r=Object.entries(bln).map(([k,v],i)=>{H+=v.he;M+=v.me;return `<tr><td>${i+1}</td><td style="text-align:left">${IK[+k.slice(5)-1]} ${BL[+k.slice(5)-1]} ${k.slice(0,4)}</td><td>${v.me}</td><td>${v.he}</td></tr>`}).join('');
  return `<table style="width:100%;border-collapse:collapse;text-align:center" border="1" cellpadding="6"><tr><th>No<th>Bulan<th>Minggu Efektif<th>Hari Efektif</tr>${r}<tr><th colspan="2">Jumlah<th>${M}<th>${H}</tr></table>`;
 }
 const HR=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -51,26 +64,26 @@ function urai(){
   const b=bh[s.slice(0,7)]??=Array(hs).fill(0),l=L.find(x=>s>=x[1]&&s<=(x[2]||x[1]));
   if(l){if(!m.ket.includes(l[3]))m.ket.push(l[3])}else{m.n++;b[w-1]++}
  }
- const T='<table style="width:100%;border-collapse:collapse;text-align:center;margin-bottom:12px" border="1" cellpadding="4">',nb=k=>BL[+k.slice(5,7)-1]+' '+k.slice(0,4);
+ const T='<table style="width:100%;border-collapse:collapse;text-align:center;margin-bottom:12px" border="1" cellpadding="4">',nb=k=>IK[+k.slice(5,7)-1]+' '+BL[+k.slice(5,7)-1]+' '+k.slice(0,4);
  const jml=N.map((_,i)=>Object.values(bh).reduce((t,b)=>t+b[i],0));
- const a=`<h4>Uraian per nama hari</h4>${T}<tr><th>Bulan${N.map(h=>'<th>'+h).join('')}<th>Jumlah</tr>${Object.entries(bh).map(([k,b])=>`<tr><td>${nb(k)}${b.map(x=>'<td>'+x).join('')}<td><b>${b.reduce((t,x)=>t+x,0)}</b></tr>`).join('')}<tr><th>Jumlah${jml.map(x=>'<th>'+x).join('')}<th>${jml.reduce((t,x)=>t+x,0)}</tr></table>`;
+ const a=`<h4>🗓️ Uraian per nama hari</h4>${T}<tr><th>Bulan${N.map(h=>'<th>'+h).join('')}<th>Jumlah</tr>${Object.entries(bh).map(([k,b])=>`<tr><td>${nb(k)}${b.map(x=>'<td>'+x).join('')}<td><b>${b.reduce((t,x)=>t+x,0)}</b></tr>`).join('')}<tr><th>Jumlah${jml.map(x=>'<th>'+x).join('')}<th>${jml.reduce((t,x)=>t+x,0)}</tr></table>`;
  let lama='',no=0;
  const r=Object.entries(mg).map(([k,m])=>{const bl=k.slice(0,7);no=bl==lama?no+1:1;const h=bl==lama?'':`<tr><th colspan="5">${nb(bl)}</tr>`;lama=bl;
-  return h+`<tr><td>${no}<td>${tg(m.a)} – ${tg(m.z)}<td>${m.n}<td>${m.n>=3?'Efektif':'Tidak efektif'}<td style="text-align:left">${m.ket.map(esc).join(', ')||'-'}</tr>`}).join('');
- return a+`<h4>Uraian per minggu</h4>${T}<tr><th>Minggu ke<th>Tanggal<th>Hari Efektif<th>Status<th>Keterangan Libur</tr>${r}</table>`;
+  return h+`<tr><td>${no}<td>${tg(m.a)} – ${tg(m.z)}<td>${m.n}<td>${m.n>=3?'✅ Efektif':'🏖️ Tidak efektif'}<td style="text-align:left">${m.ket.map(esc).join(', ')||'-'}</tr>`}).join('');
+ return a+`<h4>🐣 Uraian per minggu</h4>${T}<tr><th>Minggu ke<th>Tanggal<th>Hari Efektif<th>Status<th>Keterangan Libur</tr>${r}</table>`;
 }
 function cetak(){
  const S=D.sek,w=open('','_blank');if(!w)return alert('Izinkan pop-up untuk mencetak.');
  const lb=hitung().L.map(m=>`<li>${tg(m[1])}${m[2]?' – '+tg(m[2]):''}: ${esc(m[3])}</li>`).join('');
  const ttd=(j,n,p)=>`<div>${j}<br><br><br><br><br><b><u>${esc(n||'..............................')}</u></b><br>NIP. ${esc(p||'..............................')}</div>`;
- w.document.write(`<!doctype html><meta charset="utf-8"><title>Hari Efektif Semester ${smt}</title><style>@page{size:215mm 330mm;margin:15mm}body{font:11pt Arial}h3{text-align:center}ul{columns:2;font-size:9pt}.t{display:flex;justify-content:space-between;text-align:center;margin-top:10mm;break-inside:avoid}</style>
-<h3>RINCIAN MINGGU DAN HARI EFEKTIF<br>${esc(S['Nama Sekolah']||'')}<br>SEMESTER ${smt} TAHUN PELAJARAN 2026/2027</h3><p>${hs} hari sekolah per minggu</p>${tabel()}${urai()}<p>Hari libur yang diperhitungkan:</p><ul>${lb}</ul>
+ w.document.write(`<!doctype html><meta charset="utf-8"><title>Hari Efektif Semester ${smt}</title><style>@page{size:215mm 330mm;margin:15mm}body{font:11pt Arial}h3{text-align:center}ul{columns:2;font-size:9pt}.t{display:flex;justify-content:space-between;text-align:center;margin-top:10mm;break-inside:avoid}${CSS}</style>
+<body class="hew"><h3>🌟 RINCIAN MINGGU DAN HARI EFEKTIF<br>${esc(S['Nama Sekolah']||'')}<br>SEMESTER ${smt} TAHUN PELAJARAN 2026/2027 🌟</h3><p>${hs} hari sekolah per minggu</p>${kartu()}${tabel()}${urai()}<p>🎈 Hari libur yang diperhitungkan:</p><ul>${lb}</ul>
 <div class="t">${ttd('<br>Mengetahui,<br>Kepala Sekolah',S['Kepala Sekolah'],S['NIP Kepala Sekolah'])}${ttd('Babelan, ....................<br><br>Wali Kelas',typeof USER!='undefined'&&USER&&USER.peran=='Wali Kelas'?USER.nama:'','')}</div>`);
  w.document.close();setTimeout(()=>w.print(),400);
 }
 V.HE=()=>{smt=smt||(+D.sek.Semester==2?2:1);
- return `<div class="card"><h3>Hari Efektif 2026/2027</h3><p><label>Semester <select id="he-s"><option value="1" ${smt==1?'selected':''}>1 (Ganjil)</option><option value="2" ${smt==2?'selected':''}>2 (Genap)</option></select></label> <label>Sekolah <select id="he-h"><option value="6" ${hs==6?'selected':''}>6 hari</option><option value="5" ${hs==5?'selected':''}>5 hari</option></select></label> <button type="button" id="he-c">🖨️ Cetak / Simpan PDF</button></p>${tabel()}<div style="overflow-x:auto">${urai()}</div>
-<p><b>Daftar libur</b> (boleh ditambah, satu per baris: 2027-04-05 Keterangan)</p><textarea id="he-l" rows="10" style="width:100%">${esc(teks())}</textarea></div>`};
+ return `<div class="card hew"><h3>🌈 Hari Efektif 2026/2027</h3><p><label>Semester <select id="he-s"><option value="1" ${smt==1?'selected':''}>1 (Ganjil)</option><option value="2" ${smt==2?'selected':''}>2 (Genap)</option></select></label> <label>Sekolah <select id="he-h"><option value="6" ${hs==6?'selected':''}>6 hari</option><option value="5" ${hs==5?'selected':''}>5 hari</option></select></label> <button type="button" id="he-c">🖨️ Cetak / Simpan PDF</button></p>${kartu()}${tabel()}<div style="overflow-x:auto">${urai()}</div>
+<p><b>🎉 Daftar libur</b> (boleh ditambah, satu per baris: 2027-04-05 Keterangan)</p><textarea id="he-l" rows="10" style="width:100%">${esc(teks())}</textarea></div>`};
 document.addEventListener('change',e=>{const t=e.target;if(t.id=='he-s')smt=+t.value;else if(t.id=='he-h')hs=+t.value;else if(t.id=='he-l')tulis('he-libur-'+smt,t.value);else return;e.stopPropagation();draw()},true);
 document.addEventListener('click',e=>{if(e.target.closest('#he-c'))cetak()});
 MENU[0].push(['HE','Hari Efektif','cal']);
