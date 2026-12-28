@@ -138,7 +138,7 @@ document.title='Ruang Rapor - '+lab;
 $('#m').innerHTML=(tab=='Beranda'?'':`<div class="ph pt">${ic(cur[2])}<span>${esc(lab)}</span></div>`)+V[tab]();
 stat();const ex=(tab=='Panduan'||tab=='Cadangan'||tab=='ER')?'none':'';$('#xp').style.display=ex;$('#xx').style.display=ex}
 document.addEventListener('input',e=>{const p=e.target.dataset&&e.target.dataset.p;if(p)track(p)});
-document.addEventListener('change',e=>{if(e.target.id=='smt'){D.sek.Semester=e.target.value;track('sek.Semester');save();draw()}});
+document.addEventListener('change',e=>{if(e.target.id=='smt'){D.sek.Semester=e.target.value;track('sek.Semester');if(aturTglRapor())track('sek.Tanggal Rapor');save();draw()}});
 document.addEventListener('click',e=>{const t=e.target.closest('#d-all,#bell');if(!t)return;if(t.id=='d-all'){semuaLog=!semuaLog;draw()}else{const todo=prog().rows.filter(r=>r[1]<100);toast(todo.length?todo.length+' pekerjaan belum selesai: '+todo.map(r=>r[0]+' '+r[1]+'%').join(', '):'Semua pekerjaan sudah selesai')}});
 document.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.matches&&e.target.matches('div[data-t]')){e.preventDefault();e.target.click()}});
 const _pdf=pdf;pdf=function(){const L=lap(tab);_pdf();if(L)logAdd(L.judul+' siap dicetak','o')};
@@ -342,6 +342,9 @@ function petaUlang(sv,ids){
     (sv.nilai||[]).forEach((m,mi)=>{if(m&&m[i]&&nilai[mi])nilai[mi][j]=m[i]});if(sv.plus&&sv.plus[i])plus[j]=sv.plus[i]});
   return{nilai,plus,orph};
 }
+/* Tanggal rapor mengikuti semester (kalender pendidikan 2026/2027). Tanggal yang diketik sendiri tidak diubah */
+const TGL_RAPOR={1:'23 Desember 2026',2:'25 Juni 2027'};
+function aturTglRapor(){const s=+D.sek.Semester==2?2:1;if(D.sek['Tanggal Rapor']!==TGL_RAPOR[3-s])return false;D.sek['Tanggal Rapor']=TGL_RAPOR[s];return true}
 async function muatKelas(k){
   tulisDraf();
   const r=await apiCall({act:'muat',token:TOKEN,kelas:k});
@@ -357,6 +360,7 @@ BASE=structuredClone(r.siswa);
   window.RR_NIS=Object.fromEntries((r.ids||[]).map((v,i)=>[v,(r.nis||[])[i]||'']));
   D={sek:Object.assign(structuredClone(AWAL.sek),sv.sek||{},{Kelas:r.romawi,Fase:r.fase,'Wali Kelas':r.wali.nama||'','NIP Wali Kelas':r.wali.nip||''}),siswa,mapel,nilai:[],plus:{},akt:sv.akt||structuredClone(AWAL.akt),bobot:sv.bobot,log:sv.log||[]};
   const pm=petaUlang(sv,r.ids);D.nilai=pm.nilai;D.plus=pm.plus;D.orph=pm.orph;
+  aturTglRapor();
   si=0;mp=0;dirty=false;clearTimeout(autoT);autoT=null;autoOff=false;autoJam='';tab='Beranda';stat();isiBar(r.kelasList);draw();if(dr)save();
 }
 function isiBar(kl){
