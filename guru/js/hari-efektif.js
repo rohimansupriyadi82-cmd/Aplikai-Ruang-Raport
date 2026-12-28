@@ -1,0 +1,60 @@
+/* Menu "Hari Efektif": rekap per bulan + cetak. Muat SESUDAH kaldik.js. Tidak menyentuh nilai. */
+(()=>{
+const BL=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+/* Semester 2: libur Ramadan dan Idul Fitri masih perkiraan */
+const SM={1:{a:'2026-07-15',z:'2026-12-25',libur:`2026-08-17 HUT Kemerdekaan RI
+2026-08-25 Maulid Nabi Muhammad SAW
+2026-12-24 Cuti bersama Natal
+2026-12-25 Hari Raya Natal`},
+2:{a:'2027-01-11',z:'2027-06-25',libur:`2027-02-05 Cuti bersama Imlek
+2027-02-06 Tahun Baru Imlek
+2027-02-08..2027-02-12 Libur awal Ramadan (perkiraan)
+2027-03-08..2027-03-19 Libur Idul Fitri (perkiraan)
+2027-03-25 Cuti bersama Wafat Yesus Kristus
+2027-03-26 Wafat Yesus Kristus
+2027-05-01 Hari Buruh
+2027-05-06 Kenaikan Yesus Kristus
+2027-05-17 Idul Adha
+2027-05-18 Cuti bersama Idul Adha
+2027-05-19 Cuti bersama Waisak
+2027-05-20 Hari Raya Waisak
+2027-06-01 Hari Lahir Pancasila`}};
+let smt=0,hs=6;
+const baca=k=>{try{return localStorage.getItem(k)}catch(e){return null}},tulis=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const iso=d=>d.toLocaleDateString('sv-SE'),tg=s=>{const[y,m,d]=s.split('-');return +d+' '+BL[m-1]+' '+y};
+const teks=()=>baca('he-libur-'+smt)??SM[smt].libur;
+function hitung(){
+ const L=teks().split('\n').map(x=>x.trim().match(/^(\d{4}-\d\d-\d\d)(?:\.\.(\d{4}-\d\d-\d\d))?\s+(.*)$/)).filter(Boolean);
+ const bln={},mg={};
+ for(let d=new Date(SM[smt].a+'T12:00');iso(d)<=SM[smt].z;d.setDate(d.getDate()+1)){
+  const s=iso(d),w=d.getDay(),k=s.slice(0,7);bln[k]??={he:0,me:0};
+  if(w==0||(hs==5&&w==6)||L.some(m=>s>=m[1]&&s<=(m[2]||m[1])))continue;
+  bln[k].he++;
+  const kam=new Date(d);kam.setDate(d.getDate()+4-w);mg[iso(kam)]=(mg[iso(kam)]||0)+1;
+ }
+ /* minggu efektif: minimal 3 hari belajar, masuk ke bulan hari Kamisnya */
+ for(const[k,n]of Object.entries(mg)){const b=bln[k.slice(0,7)];if(b&&n>=3)b.me++}
+ return{bln,L};
+}
+function tabel(){
+ const{bln}=hitung();let H=0,M=0;
+ const r=Object.entries(bln).map(([k,v],i)=>{H+=v.he;M+=v.me;return `<tr><td>${i+1}</td><td style="text-align:left">${BL[+k.slice(5)-1]} ${k.slice(0,4)}</td><td>${v.me}</td><td>${v.he}</td></tr>`}).join('');
+ return `<table style="width:100%;border-collapse:collapse;text-align:center" border="1" cellpadding="6"><tr><th>No<th>Bulan<th>Minggu Efektif<th>Hari Efektif</tr>${r}<tr><th colspan="2">Jumlah<th>${M}<th>${H}</tr></table>`;
+}
+function cetak(){
+ const S=D.sek,w=open('','_blank');if(!w)return alert('Izinkan pop-up untuk mencetak.');
+ const lb=hitung().L.map(m=>`<li>${tg(m[1])}${m[2]?' – '+tg(m[2]):''}: ${esc(m[3])}</li>`).join('');
+ const ttd=(j,n,p)=>`<div>${j}<br><br><br><br><br><b><u>${esc(n||'..............................')}</u></b><br>NIP. ${esc(p||'..............................')}</div>`;
+ w.document.write(`<!doctype html><meta charset="utf-8"><title>Hari Efektif Semester ${smt}</title><style>@page{size:215mm 330mm;margin:15mm}body{font:11pt Arial}h3{text-align:center}ul{columns:2;font-size:9pt}.t{display:flex;justify-content:space-between;text-align:center;margin-top:10mm;break-inside:avoid}</style>
+<h3>RINCIAN MINGGU DAN HARI EFEKTIF<br>${esc(S['Nama Sekolah']||'')}<br>SEMESTER ${smt} TAHUN PELAJARAN 2026/2027</h3><p>${hs} hari sekolah per minggu</p>${tabel()}<p>Hari libur yang diperhitungkan:</p><ul>${lb}</ul>
+<div class="t">${ttd('<br>Mengetahui,<br>Kepala Sekolah',S['Kepala Sekolah'],S['NIP Kepala Sekolah'])}${ttd('Babelan, ....................<br><br>Wali Kelas',typeof USER!='undefined'&&USER&&USER.peran=='Wali Kelas'?USER.nama:'','')}</div>`);
+ w.document.close();setTimeout(()=>w.print(),400);
+}
+V.HE=()=>{smt=smt||(+D.sek.Semester==2?2:1);
+ return `<div class="card"><h3>Hari Efektif 2026/2027</h3><p><label>Semester <select id="he-s"><option value="1" ${smt==1?'selected':''}>1 (Ganjil)</option><option value="2" ${smt==2?'selected':''}>2 (Genap)</option></select></label> <label>Sekolah <select id="he-h"><option value="6" ${hs==6?'selected':''}>6 hari</option><option value="5" ${hs==5?'selected':''}>5 hari</option></select></label> <button type="button" id="he-c">🖨️ Cetak / Simpan PDF</button></p>${tabel()}
+<p><b>Daftar libur</b> (boleh ditambah, satu per baris: 2027-04-05 Keterangan)</p><textarea id="he-l" rows="10" style="width:100%">${esc(teks())}</textarea></div>`};
+document.addEventListener('change',e=>{const t=e.target;if(t.id=='he-s')smt=+t.value;else if(t.id=='he-h')hs=+t.value;else if(t.id=='he-l')tulis('he-libur-'+smt,t.value);else return;e.stopPropagation();draw()},true);
+document.addEventListener('click',e=>{if(e.target.closest('#he-c'))cetak()});
+MENU[0].push(['HE','Hari Efektif','cal']);
+draw();
+})();
