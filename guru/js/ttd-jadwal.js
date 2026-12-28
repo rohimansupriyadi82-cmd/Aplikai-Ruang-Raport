@@ -8,8 +8,13 @@ const e=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 const orang=p=>`<b>${e(p.nama)}</b>NIP. ${e(p.nip&&/\d/.test(p.nip)?p.nip.replace(/^NIP\W*/i,''):'-')}`;
 function isi(h){
   const m=/<title>Jadwal (.*?)<\/title>/.exec(h),t=m&&Object.entries(data).find(x=>e(x[0])===m[1]);
-  if(!t)return h;
-  const{kepsek,wali}=t[1];
+  if(!m)return h;
+  let{kepsek,wali}=t?t[1]:{};
+  /* cadangan: ambil dari Data Sekolah bila server tidak mengirim nama */
+  const S=typeof D!='undefined'&&D.sek||{},angka=v=>{const x=String(v||'').toUpperCase().replace(/KELAS|\s/g,'');return String(['I','II','III','IV','V','VI'].indexOf(x)+1||x)};
+  const cad=(n,p)=>S[n]?{nama:S[n],nip:String(S[p]||'')}:null;
+  if(!kepsek||!kepsek.nama)kepsek=cad('Kepala Sekolah','NIP Kepala Sekolah');
+  if((!wali||!wali.nama)&&angka(S['Kelas'])===angka(m[1]))wali=cad('Wali Kelas','NIP Wali Kelas');
   if(kepsek)h=h.replace('Kepala Sekolah<b>(.................................)</b>',()=>(kepsek.plt?'Plt. ':'')+'Kepala Sekolah'+orang(kepsek));
   if(wali)h=h.replace(/<br>Wali Kelas<b>[\s\S]*?<\/footer>/,()=>'<br>Wali Kelas'+orang(wali)+'</div></footer>');
   return h}

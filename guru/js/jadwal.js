@@ -4,28 +4,43 @@
 function desainJadwal(kelas,data,wali,logo,op){
   const wm=/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(logo||'')?`<img class="wm" src="${logo}" style="opacity:${(+op||12)/100}">`:'';
   const e=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const hari=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],warna=[['#e5484d','#fde8e8'],['#e8890c','#fff0db'],['#b59500','#fff8cc'],['#2f9e58','#e2f6e8'],['#2b7fd4','#e3f0fd'],['#8a55c9','#f0e8fb']];
-  const ikon=[[/istirahat/i,'🍱'],[/upacara/i,'🚩'],[/matematika|mtk/i,'➗'],[/indonesia/i,'📚'],[/inggris/i,'🔤'],[/sunda|daerah/i,'🎎'],[/ipas|ipa\b/i,'🔬'],[/pancasila|ppkn/i,'🦅'],[/agama|pai/i,'🕌'],[/pjok|olahraga|senam/i,'⚽'],[/seni/i,'🎨'],[/pramuka/i,'⛺']];
-  const ik=t=>(ikon.find(i=>i[0].test(t))||[0,'✏️'])[1];
-  const isi=data.filter(r=>r.some(Boolean)),t=Math.min(14,Math.floor(112/Math.max(isi.length,1)));
+  const hari=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],hw=['#ff5d73','#ff9f1c','#e9b400','#2ec27e','#2f9bff','#9b6bff'],hi=['🦁','🐼','🐰','🐯','🐨','🦊'];
+  const ikon=[[/istirahat/i,'🍱'],[/upacara/i,'🚩','#ffe3e3'],[/matematika|mtk/i,'🧮','#dcecff'],[/inggris/i,'🔤','#fde2f3'],[/indonesia/i,'📚','#ffe9d6'],[/sunda|daerah/i,'🎎','#f3e4ff'],[/ipas|ipa\b/i,'🔬','#dbf7e6'],[/pancasila|ppkn/i,'🦅','#fff3bf'],[/agama|pai/i,'🕌','#d9f5f2'],[/pjok|olahraga|senam/i,'⚽','#e6f7c8'],[/seni/i,'🎨','#ffdfe8'],[/pramuka/i,'⛺','#f1e6d6'],[/koding|informatika|komputer|\bka\b/i,'💻','#e2e6ff']];
+  const cari=t=>ikon.find(i=>i[0].test(t))||[0,'✏️','#eef2f7'];
+  const S=typeof D!='undefined'&&D.sek||{},sm=/1|ganjil/i.test(S['Semester'])&&!/genap/i.test(S['Semester'])?'1':'2',tp=S['Tahun Pelajaran']||'2026/2027';
+  const isi=data.filter(r=>r.some(Boolean)),n=Math.max(isi.length,1),t=Math.min(14,Math.floor((108-1.6*n)/n*10)/10);
   const baris=isi.map(r=>{const c=r.slice(1,7),sama=c[0]&&c.every(v=>v===c[0]);
-    return `<tr style="height:${t}mm"><th class="w">${e(r[0])}</th>`+(sama?`<td colspan="6" class="ist">${ik(c[0])} ${e(c[0]).toUpperCase()} ${ik(c[0])}</td>`:c.map((v,i)=>`<td style="background:${warna[i][1]};border-color:${warna[i][0]}">${v?`<i>${ik(v)}</i>${e(v)}`:''}</td>`).join(''))+'</tr>'}).join('');
+    return `<tr style="height:${t}mm"><th class="w">${e(r[0])}</th>`+(sama?`<td colspan="6" class="ist">${cari(c[0])[1]} ✨ ${e(c[0]).toUpperCase()} ✨ ${cari(c[0])[1]}</td>`:c.map((v,i)=>v?`<td style="background:${cari(v)[2]};border-bottom-color:${hw[i]}"><div><i>${cari(v)[1]}</i><span>${e(v)}</span></div></td>`:'<td class="ksg">⭐</td>').join(''))+'</tr>'}).join('');
   return `<!doctype html><meta charset="utf-8"><title>Jadwal ${e(kelas)}</title><style>
-@page{size:330mm 215mm;margin:8mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{margin:0;width:314mm;font-family:Poppins,"Segoe UI",Arial,sans-serif;color:#173b36}
-header{background:linear-gradient(100deg,#0c7d6e,#014f49);color:#fff;border-radius:7mm;border-bottom:2.5mm solid #f2b92f;padding:4mm 8mm;display:flex;justify-content:space-between;align-items:center}
-h1{margin:0;font-size:25pt;letter-spacing:1px}header p{margin:0;font-size:11pt}.k{background:#f2b92f;color:#014f49;font-weight:800;font-size:20pt;border-radius:5mm;padding:2mm 8mm}
-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:1.5mm;margin-top:2mm}
-th{color:#fff;border-radius:3mm;font-size:13pt;padding:2mm}.w{background:#014f49;font-size:10pt}
-td{border:.5mm solid;border-radius:3mm;text-align:center;font-weight:600;font-size:10pt;line-height:1.15;padding:.5mm}td i{font-style:normal;margin-right:1.5mm;font-size:13pt}
-.ist{background:repeating-linear-gradient(45deg,#fff3c4 0 4mm,#ffe69a 4mm 8mm);border-color:#f2b92f;font-size:13pt;letter-spacing:3px}
-footer{display:flex;justify-content:space-between;text-align:center;font-size:10pt;margin-top:3mm;padding:0 14mm}footer div{width:70mm}footer b{display:block;margin-top:13mm;text-decoration:underline}
+@page{size:330mm 215mm;margin:7mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;width:316mm;font-family:Poppins,"Segoe UI",Arial,sans-serif;color:#22304a;background:radial-gradient(#cfe8ff 1mm,transparent 1.2mm) 0 0/8mm 8mm,#f7fcff}
+.bdr{height:5mm;background:conic-gradient(from 150deg at 50% 100%,#0000,#0000) ,repeating-linear-gradient(90deg,#ff5d73 0 8mm,#ff9f1c 8mm 16mm,#ffd23f 16mm 24mm,#2ec27e 24mm 32mm,#2f9bff 32mm 40mm,#9b6bff 40mm 48mm);-webkit-mask:radial-gradient(4mm at 50% 0,#000 98%,#0000) 0 0/8mm 100%}
+header{background:linear-gradient(100deg,#6a5cff,#c65bd9 50%,#ff7a59);color:#fff;border-radius:8mm;border:1.2mm solid #fff;box-shadow:0 1.5mm 0 #ffd23f;padding:2.5mm 7mm;display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:25pt;letter-spacing:2px;text-shadow:0 1mm 0 #0004}header p{margin:0;font-size:11pt}.e{font-size:30pt}
+.k{background:#fff;color:#6a5cff;font-weight:800;font-size:19pt;border-radius:10mm;padding:2mm 8mm;border:1mm dashed #ffb703}
+table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:1.6mm;margin-top:1mm}
+th{color:#fff;border-radius:5mm;font-size:13pt;padding:1.5mm}th em{display:block;font-style:normal;font-size:17pt;line-height:1.1}
+.w{background:linear-gradient(135deg,#17a398,#0c6b8a);font-size:10pt}
+td{border-radius:4mm;border-bottom:1.5mm solid;text-align:center;font-weight:700;font-size:9.5pt;line-height:1.1;padding:.3mm 1mm;overflow:hidden}
+td div{display:flex;align-items:center;justify-content:center;gap:1.5mm}td i{font-style:normal;font-size:16pt}
+.ksg{background:#fff9;border-bottom-color:#dde6f0;opacity:.6}
+.ist{background:repeating-linear-gradient(45deg,#fff3c4 0 5mm,#ffe58a 5mm 10mm);border-bottom-color:#ffb703;font-size:14pt;letter-spacing:4px;color:#9a5b00}
+footer{display:flex;justify-content:space-between;text-align:center;font-size:10pt;margin-top:1mm;padding:0 14mm}footer div{width:70mm}footer b{display:block;margin-top:10mm;text-decoration:underline}
 .wm{position:fixed;left:50%;top:55%;transform:translate(-50%,-50%);max-height:135mm;max-width:190mm;height:135mm;object-fit:contain;pointer-events:none;z-index:9}
-.m{align-self:center;width:auto;color:#0c7d6e;font-weight:700;font-style:italic}</style>
-${wm}<header><div><h1>🌟 JADWAL PELAJARAN 🌟</h1><p>SDN MUARA BAKTI 01 • Kabupaten Bekasi</p></div><div class="k">${e(kelas).toUpperCase()}</div></header>
-<table><colgroup><col style="width:30mm"></colgroup><tr><th class="w">⏰ Waktu</th>${hari.map((h,i)=>`<th style="background:${warna[i][0]}">${h}</th>`).join('')}</tr>${baris}</table>
-<footer><div>Mengetahui,<br>Kepala Sekolah<b>(.................................)</b></div><div class="m">Rajin belajar, raih cita-cita! 🚀</div><div><br>Wali Kelas<b>${e(wali&&wali.nama||'(.................................)')}</b>${wali&&/^\d{18}$/.test(wali.nip)?'NIP. '+wali.nip:''}</div></footer>`;
+footer .m{align-self:center;width:auto;background:#fff;border:1mm solid #ffd23f;border-radius:8mm;padding:2mm 7mm;color:#c2185b;font-weight:800}${n>7?`table{border-spacing:${n>10?.8:1.2}mm}td{border-bottom-width:.8mm;font-size:${n>10?8:9}pt;padding:0 1mm}td i{font-size:${n>10?9:12}pt;line-height:1}.w{font-size:9pt;padding:0}.ist{font-size:${n>10?9:11}pt}`:''}</style>
+${wm}<div class="bdr"></div><header><span class="e">🎒</span><div style="text-align:center"><h1>JADWAL PELAJARAN</h1><p>SDN MUARA BAKTI 01 • Kabupaten Bekasi</p><p style="font-weight:700">📅 Semester ${sm} • Tahun Pelajaran ${e(tp)}</p></div><div class="k">🏫 ${e(kelas).toUpperCase()}</div></header>
+<table><colgroup><col style="width:30mm"></colgroup><tr><th class="w">⏰ Waktu</th>${hari.map((h,i)=>`<th style="background:${hw[i]}"><em>${hi[i]}</em>${h}</th>`).join('')}</tr>${baris}</table>
+<footer><div>Mengetahui,<br>Kepala Sekolah<b>(.................................)</b></div><div class="m">🌈 Rajin belajar, raih cita-cita! 🚀</div><div><br>Wali Kelas<b>${e(wali&&wali.nama||'(.................................)')}</b>${wali&&/^\d{18}$/.test(wali.nip)?'NIP. '+wali.nip:''}</div></footer>`;
 }
+/* Pilihan tema: hanya mengubah tampilan, bukan data jadwal */
+const TEMA={
+P:['Pelangi Ceria','🎒','🌈 Rajin belajar, raih cita-cita! 🚀',''],
+A:['Permen Pastel','🐰 🐻','🌸 Belajar itu menyenangkan 🌸','body{background:#fff0f5}.bdr{display:none}header{background:linear-gradient(100deg,#ffb3c9,#ffd6a5,#c7e9ff);color:#7a2e55;box-shadow:0 1.5mm 0 #ff8fb1;border-radius:14mm}h1{text-shadow:0 .8mm 0 #fff}th{border-radius:8mm 8mm 3mm 3mm;color:#5a2a48}th:not(.w){filter:saturate(.6) brightness(1.3)}.w{background:#ffc2d4}td{border-radius:7mm;border:.6mm dashed #ff9dbb;background:#fff!important}.ist{background:#ffe3ee!important;color:#b0306a}.k{color:#c2185b;border-color:#ff8fb1}'],
+B:['Luar Angkasa','🚀 🪐','✨ Gapai cita setinggi bintang ✨','html{background:#1b1f5c}body{background:radial-gradient(#fff .4mm,transparent .6mm) 0 0/13mm 11mm,linear-gradient(#141a4a,#2b2170);color:#fff}.bdr{display:none}header{background:linear-gradient(100deg,#3a2fa0,#0e7fc0);box-shadow:0 0 6mm #66e0ff;border-color:#8ff}td{color:#22304a;box-shadow:0 0 2.5mm #8fe8ff}.w{background:#4b3bc4}.ksg{background:#ffffff22;opacity:1}footer .m{color:#2b2170}'],
+C:['Elegan Hijau Emas','🦋 🌿','❝ Ilmu adalah cahaya ❞','body{background:#fbf7ee;color:#123b33}.bdr{height:2mm;background:#b8903c;-webkit-mask:none}header{background:#0f3d34;border-radius:3mm;border:.8mm solid #c9a24a;box-shadow:none;color:#f6e3ac}h1{font-family:Georgia,serif;letter-spacing:5px}th{background:#0f3d34!important;color:#f6e3ac;border-radius:1.5mm;border-bottom:1mm solid #c9a24a}td{background:#fff!important;border:.3mm solid #d8c48d;border-bottom:1.2mm solid #c9a24a;border-radius:1.5mm}.ist{background:#f3e8c8!important;color:#7a5a12}.k{background:#f6e3ac;color:#0f3d34;border:0}footer .m{color:#7a5a12;border-color:#c9a24a}']};
+let tema='P';try{const t=localStorage.getItem('tema-jadwal');if(TEMA[t])tema=t}catch(_){}
+function berTema(h){const[,ik,moto,css]=TEMA[tema];
+  return h.replace('<span class="e">🎒</span>',()=>'<span class="e">'+ik+'</span>').replace('🌈 Rajin belajar, raih cita-cita! 🚀',()=>moto).replace('</style>',()=>css+'</style>')}
 function cetakJadwal(html){
   const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';
   f.onload=()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),60000)};f.srcdoc=html;document.body.appendChild(f)}
@@ -46,9 +61,9 @@ async function isiJadwal(){
   for(const id of ['xp','xx'])document.getElementById(id).style.display='none';
   if(!d.ok){el.textContent=d.msg||'Jadwal gagal dimuat.';return}
   if(!d.baris.length){el.textContent='Jadwal '+d.kelas+' belum diisi Admin.';return}
-  const html=desainJadwal(d.kelas,d.baris,wali[d.kelas],d.logo,d.op),sk=Math.min(1,(el.clientWidth||1200)/1200);
-  el.innerHTML=`<p><button class="bb b2">🖨️ Cetak F4</button></p><div style="width:${1200*sk}px;height:${820*sk}px;overflow:hidden;background:#fff"><iframe title="Jadwal pelajaran" style="width:1200px;height:820px;border:0;transform:scale(${sk});transform-origin:0 0"></iframe></div>`;
-  el.querySelector('iframe').srcdoc=html;el.querySelector('button').onclick=()=>cetakJadwal(html)}
+  const dasar=desainJadwal(d.kelas,d.baris,wali[d.kelas],d.logo,d.op);let html=berTema(dasar);const sk=Math.min(1,(el.clientWidth||1200)/1200);
+  el.innerHTML=`<p><label>🎨 Tema <select>${Object.entries(TEMA).map(([k,v])=>`<option value="${k}" ${k===tema?'selected':''}>${v[0]}</option>`).join('')}</select></label> <button class="bb b2">🖨️ Cetak F4</button></p><div style="width:${1200*sk}px;height:${820*sk}px;overflow:hidden;background:#fff"><iframe title="Jadwal pelajaran" style="width:1200px;height:820px;border:0;transform:scale(${sk});transform-origin:0 0"></iframe></div>`;
+  el.querySelector('iframe').srcdoc=html;el.querySelector('select').onchange=x=>{tema=x.target.value;try{localStorage.setItem('tema-jadwal',tema)}catch(_){}html=berTema(dasar);el.querySelector('iframe').srcdoc=html};el.querySelector('button').onclick=()=>cetakJadwal(html)}
 document.addEventListener('DOMContentLoaded',()=>{
   V.Jadwal=()=>{setTimeout(isiJadwal);return '<section class="pn"><div id="jdw">Memuat jadwal…</div></section>'};
   (MENU.find(g=>g[0]==='UTAMA')||MENU[0]).push(['Jadwal','Jadwal Pelajaran','cal']);
