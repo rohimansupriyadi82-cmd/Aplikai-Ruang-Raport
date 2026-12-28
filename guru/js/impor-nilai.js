@@ -1,6 +1,6 @@
-/* Template Excel dan Impor Nilai untuk Tugas (DN), UH, UTS, dan UAS/SAS. Tidak mengubah rumus nilai. */
+/* Template Excel dan Impor Nilai untuk LM (DN), UH, UTS, dan UAS/SAS. Tidak mengubah rumus nilai. */
 (()=>{
-const JUDUL={DN:'TUGAS',UH:'ULANGAN HARIAN',UTS:'UTS',SAS:'UAS/SAS'},TIPE='RR-NILAI';
+const JUDUL={DN:'LM',UH:'ULANGAN HARIAN',UTS:'UTS',SAS:'UAS/SAS'},TIPE='RR-NILAI';
 const agama=m=>/agama|\bPAI\b/i.test(D.mapel[m].nama);
 /* aturan peran sama dengan layar: Guru PAI hanya PAI, wali kelas tidak mengisi PAI */
 const boleh=m=>!USER||(USER.peran==='Guru PAI'?agama(m):!(USER.peran==='Wali Kelas'&&agama(m)));
