@@ -409,7 +409,12 @@ async function bootLogin(){
   $('#lg-go').onclick=masuk;$('#lg-eye').onclick=e=>{const p=$('#lg-pin'),h=p.type=='password';p.type=h?'text':'password';e.currentTarget.classList.toggle('on',h);p.focus()};$('#lg').addEventListener('keydown',e=>{if(e.key=='Enter')masuk()});
   $('#out').onclick=()=>keluar(false);$('#pn').onclick=gantiPin;
   $('#kls').onchange=async e=>{const k=e.target.value;if(dirty&&!confirm('Perubahan kelas ini belum disimpan dan akan hilang. Lanjut pindah kelas?')){e.target.value=KELAS;return}await muatKelas(k)};
-  if(TOKEN&&API){try{const r=await apiCall({act:'sesi',token:TOKEN});if(!r.err){USER=r.user;await muatKelas(r.user.peran=='Admin'?'':r.user.kelas);return}}catch(e){}}
+  if(TOKEN&&API){
+    /* tutup layar sampai data kelas yang login selesai dimuat, supaya data bawaan tidak sempat terlihat */
+    const tirai=document.createElement('div');tirai.textContent='⏳ Memuat data kelas…';
+    tirai.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#f4f9fc;color:#014f49;font:600 18px sans-serif';
+    document.body.appendChild(tirai);
+    try{const r=await apiCall({act:'sesi',token:TOKEN});if(!r.err){USER=r.user;await muatKelas(r.user.peran=='Admin'?'':r.user.kelas);return}}catch(e){}finally{tirai.remove()}}
   lgShow();
 }
 /* ===== EXPORT e-RAPOR (isi otomatis format import nilai rapor Kemendikdasmen) ===== */
