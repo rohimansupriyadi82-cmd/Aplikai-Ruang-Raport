@@ -22,7 +22,9 @@ const SM={1:{a:'2026-07-15',z:'2026-12-25',libur:`2026-08-17 HUT Kemerdekaan RI
 let smt=0,hs=6;
 const baca=k=>{try{return localStorage.getItem(k)}catch(e){return null}},tulis=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const iso=d=>d.toLocaleDateString('sv-SE'),tg=s=>{const[y,m,d]=s.split('-');return +d+' '+BL[m-1]+' '+y};
-const teks=()=>baca('he-libur-'+smt)??SM[smt].libur;
+let atur={};
+const teks=()=>atur.libur?.[smt]??SM[smt].libur;
+async function muatAtur(){try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify({act:'p_muat',token:TOKEN})})).json();if(!r.ok||!r.atur)return false;const b=JSON.stringify(r.atur)!==JSON.stringify(atur);atur=r.atur;if(atur.hs)hs=atur.hs;return b}catch(e){return false}}
 function hitung(){
  const L=teks().split('\n').map(x=>x.trim().match(/^(\d{4}-\d\d-\d\d)(?:\.\.(\d{4}-\d\d-\d\d))?\s+(.*)$/)).filter(Boolean);
  const bln={},mg={};
@@ -72,18 +74,44 @@ function urai(){
   return h+`<tr><td>${no}<td>${tg(m.a)} – ${tg(m.z)}<td>${m.n}<td>${m.n>=3?'✅ Efektif':'🏖️ Tidak efektif'}<td style="text-align:left">${m.ket.map(esc).join(', ')||'-'}</tr>`}).join('');
  return a+`<h4>🐣 Uraian per minggu</h4>${T}<tr><th>Minggu ke<th>Tanggal<th>Hari Efektif<th>Status<th>Keterangan Libur</tr>${r}</table>`;
 }
+/* Alokasi jam: dihitung dari Jadwal Pelajaran (1 baris jadwal = 1 JP) x hari efektif */
+const JDW={};
+const kelasKini=()=>{const k=document.getElementById('kls');return k&&k.value||''};
+function jamHtml(){
+ const d=JDW[kelasKini()],J='<h4>⏰ Alokasi Jam Pelajaran (JP)</h4>';
+ if(!d)return J+'<p>Memuat jadwal…</p>';
+ if(!d.ok)return J+'<p>'+esc(d.msg||'Jadwal gagal dimuat.')+'</p>';
+ if(!d.baris.length)return J+'<p>Jadwal kelas ini belum diisi Admin.</p>';
+ const{L}=hitung(),n=Array(7).fill(0);
+ for(let x=new Date(SM[smt].a+'T12:00');iso(x)<=SM[smt].z;x.setDate(x.getDate()+1)){
+  const t=iso(x),w=x.getDay();if(w&&!(hs==5&&w==6)&&!L.some(m=>t>=m[1]&&t<=(m[2]||m[1])))n[w]++}
+ const M={};
+ for(const r of d.baris)for(let w=1;w<=hs;w++){const v=String(r[w]||'').trim(),k=v.toLowerCase().replace(/\s+/g,' ');
+  if(!v||/istirahat/.test(k))continue;const m=M[k]??={nama:v,mg:0,sm:0};m.mg++;m.sm+=n[w]}
+ const a=Object.values(M),T=f=>a.reduce((t,m)=>t+m[f],0);
+ return J+`<table style="width:100%;border-collapse:collapse;text-align:center" border="1" cellpadding="6"><tr><th>No<th>Mata Pelajaran / Kegiatan<th>JP per Minggu<th>JP Semester ${smt}</tr>${a.map((m,i)=>`<tr><td>${i+1}<td style="text-align:left">${esc(m.nama)}<td>${m.mg}<td>${m.sm}</tr>`).join('')}<tr><th colspan="2">Jumlah<th>${T('mg')}<th>${T('sm')}</tr></table>`;
+}
+async function muatJam(){
+ const k=kelasKini(),isi=()=>{const el=document.getElementById('he-jam');if(el)el.innerHTML=jamHtml()};
+ if(!JDW[k]||!JDW[k].ok){
+  try{JDW[k]=await(await fetch(API,{method:'POST',body:JSON.stringify({act:'j_muat',token:TOKEN,kelas:k})})).json()}
+  catch(e){JDW[k]={msg:'Jadwal gagal dimuat. Periksa internet.'}}
+ }
+ isi();
+}
 function cetak(){
  const S=D.sek,w=open('','_blank');if(!w)return alert('Izinkan pop-up untuk mencetak.');
  const lb=hitung().L.map(m=>`<li>${tg(m[1])}${m[2]?' – '+tg(m[2]):''}: ${esc(m[3])}</li>`).join('');
  const ttd=(j,n,p)=>`<div>${j}<br><br><br><br><br><b><u>${esc(n||'..............................')}</u></b><br>NIP. ${esc(p||'..............................')}</div>`;
  w.document.write(`<!doctype html><meta charset="utf-8"><title>Hari Efektif Semester ${smt}</title><style>@page{size:215mm 330mm;margin:15mm}body{font:11pt Arial}h3{text-align:center}ul{columns:2;font-size:9pt}.t{display:flex;justify-content:space-between;text-align:center;margin-top:10mm;break-inside:avoid}${CSS}</style>
-<body class="hew"><h3>🌟 RINCIAN MINGGU DAN HARI EFEKTIF<br>${esc(S['Nama Sekolah']||'')}<br>SEMESTER ${smt} TAHUN PELAJARAN 2026/2027 🌟</h3><p>${hs} hari sekolah per minggu</p>${kartu()}${tabel()}${urai()}<p>🎈 Hari libur yang diperhitungkan:</p><ul>${lb}</ul>
+<body class="hew"><h3>🌟 RINCIAN MINGGU DAN HARI EFEKTIF<br>${esc(S['Nama Sekolah']||'')}<br>SEMESTER ${smt} TAHUN PELAJARAN 2026/2027 🌟</h3><p>${hs} hari sekolah per minggu</p>${kartu()}${tabel()}${urai()}${jamHtml()}<p>🎈 Hari libur yang diperhitungkan:</p><ul>${lb}</ul>
 <div class="t">${ttd('<br>Mengetahui,<br>Kepala Sekolah',S['Kepala Sekolah'],S['NIP Kepala Sekolah'])}${ttd('Babelan, ....................<br><br>Wali Kelas',typeof USER!='undefined'&&USER&&USER.peran=='Wali Kelas'?USER.nama:'','')}</div>`);
  w.document.close();setTimeout(()=>w.print(),400);
 }
-V.HE=()=>{smt=smt||(+D.sek.Semester==2?2:1);
- return `<div class="card hew"><h3>🌈 Hari Efektif 2026/2027</h3><p><label>Semester <select id="he-s"><option value="1" ${smt==1?'selected':''}>1 (Ganjil)</option><option value="2" ${smt==2?'selected':''}>2 (Genap)</option></select></label> <label>Sekolah <select id="he-h"><option value="6" ${hs==6?'selected':''}>6 hari</option><option value="5" ${hs==5?'selected':''}>5 hari</option></select></label> <button type="button" id="he-c">🖨️ Cetak / Simpan PDF</button></p>${kartu()}${tabel()}<div style="overflow-x:auto">${urai()}</div>
-<p><b>🎉 Daftar libur</b> (boleh ditambah, satu per baris: 2027-04-05 Keterangan)</p><textarea id="he-l" rows="10" style="width:100%">${esc(teks())}</textarea></div>`};
+V.HE=()=>{smt=smt||(+D.sek.Semester==2?2:1);setTimeout(muatJam);muatAtur().then(b=>{if(b)draw()});
+ return `<div class="card hew"><h3>🌈 Hari Efektif 2026/2027</h3><p><label>Semester <select id="he-s"><option value="1" ${smt==1?'selected':''}>1 (Ganjil)</option><option value="2" ${smt==2?'selected':''}>2 (Genap)</option></select></label> <b>${hs} hari sekolah</b> <button type="button" id="he-c">🖨️ Cetak / Simpan PDF</button></p>${kartu()}${tabel()}<div style="overflow-x:auto">${urai()}</div>
+<div id="he-jam" style="overflow-x:auto">${jamHtml()}</div>
+<p>🎉 Daftar libur dan jumlah hari sekolah diatur oleh Admin.</p></div>`};
 document.addEventListener('change',e=>{const t=e.target;if(t.id=='he-s')smt=+t.value;else if(t.id=='he-h')hs=+t.value;else if(t.id=='he-l')tulis('he-libur-'+smt,t.value);else return;e.stopPropagation();draw()},true);
 document.addEventListener('click',e=>{if(e.target.closest('#he-c'))cetak()});
 MENU[0].push(['HE','Hari Efektif','cal']);
