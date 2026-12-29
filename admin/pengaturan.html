@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin · Hari Efektif & Alokasi Jam</title>
+<style>body{font:15px sans-serif;max-width:760px;margin:auto;padding:16px;background:#f3fbf9;color:#123}textarea{width:100%}input,button,select{padding:7px;margin:3px}td input{width:44px}table{border-collapse:collapse}td,th{border:1px solid #cde;padding:3px 6px}button{background:#0c7d6e;color:#fff;border:0;border-radius:8px}</style>
+<h2>📅 Hari Efektif &amp; ⏰ Alokasi Jam (Admin)</h2>
+<div id="masuk"><input id="nip" placeholder="NIP Admin"><input id="pin" type="password" placeholder="PIN"><button id="b1">Masuk</button></div>
+<div id="isi" hidden><p>Hari sekolah <select id="hs"><option value="6">6 hari</option><option value="5">5 hari</option></select></p>
+<p>Libur semester 1 (satu per baris: 2026-08-17 Keterangan, atau 2027-03-08..2027-03-19 Keterangan)</p><textarea id="l1" rows="7"></textarea>
+<p>Libur semester 2</p><textarea id="l2" rows="12"></textarea><h3>JP per minggu</h3><div style="overflow-x:auto"><table id="jp"></table></div><p><button id="b2">💾 Simpan</button></p></div><p id="pesan"></p>
+<script>
+const API="https://script.google.com/macros/s/AKfycbxK6THxA2aQTztGI-57SXqZog98_MabbeaI68aXcJTouEeJkodze_7ibpE33J6qj_m_/exec"||localStorage.getItem('rr_api'),LIBUR={"1": "2026-08-17 HUT Kemerdekaan RI\n2026-08-25 Maulid Nabi Muhammad SAW\n2026-12-24 Cuti bersama Natal\n2026-12-25 Hari Raya Natal", "2": "2027-02-05 Cuti bersama Imlek\n2027-02-06 Tahun Baru Imlek\n2027-02-08..2027-02-12 Libur awal Ramadan (perkiraan)\n2027-03-08..2027-03-19 Libur Idul Fitri (perkiraan)\n2027-03-25 Cuti bersama Wafat Yesus Kristus\n2027-03-26 Wafat Yesus Kristus\n2027-05-01 Hari Buruh\n2027-05-06 Kenaikan Yesus Kristus\n2027-05-17 Idul Adha\n2027-05-18 Cuti bersama Idul Adha\n2027-05-19 Cuti bersama Waisak\n2027-05-20 Hari Raya Waisak\n2027-06-01 Hari Lahir Pancasila"},MP=[["Pendidikan Agama dan Budi Pekerti", [3, 3, 3, 3, 3, 3]], ["Pendidikan Pancasila", [4, 4, 4, 4, 4, 4]], ["Bahasa Indonesia", [7, 8, 6, 6, 6, 6]], ["Matematika", [4, 5, 5, 5, 5, 5]], ["IPAS", [0, 0, 5, 5, 5, 5]], ["PJOK", [3, 3, 3, 3, 3, 3]], ["Seni dan Budaya", [3, 3, 3, 3, 3, 3]], ["Bahasa Inggris", [0, 0, 2, 2, 2, 2]], ["Bahasa Sunda", [2, 2, 2, 2, 2, 2]]],$=i=>document.getElementById(i);let token='';
+const api=async q=>{const r=await(await fetch(API,{method:'POST',body:JSON.stringify(q)})).json();if(r.err)throw Error(r.msg);return r};
+const coba=async f=>{$('pesan').textContent='Memproses…';try{await f()}catch(e){$('pesan').textContent='⚠️ '+e.message}};
+$('b1').onclick=()=>coba(async()=>{const r=await api({act:'login',nip:$('nip').value.trim(),pin:$('pin').value});if(r.user.peran!=='Admin')throw Error('Khusus Admin.');token=r.token;
+ const a=(await api({act:'p_muat',token})).atur;$('hs').value=a.hs||6;$('l1').value=a.libur?.[1]??LIBUR[1];$('l2').value=a.libur?.[2]??LIBUR[2];
+ $('jp').innerHTML='<tr><th>Mata Pelajaran'+['I','II','III','IV','V','VI'].map(k=>'<th>'+k).join('')+'</tr>'+MP.map(([n,v])=>'<tr><td>'+n+v.map((x,i)=>'<td><input type="number" min="0" max="20" data-m="'+n+'" data-k="'+i+'" value="'+(a.jp?.[n]?.[i]??x)+'">').join('')).join('');
+ $('masuk').hidden=true;$('isi').hidden=false;$('pesan').textContent=''});
+$('b2').onclick=()=>coba(async()=>{const jp={};for(const e of document.querySelectorAll('[data-m]'))(jp[e.dataset.m]??=[])[e.dataset.k]=Number(e.value)||0;
+ const salah=($('l1').value+'\n'+$('l2').value).split('\n').filter(x=>x.trim()&&!/^\d{4}-\d\d-\d\d(\.\.\d{4}-\d\d-\d\d)?\s+\S/.test(x.trim()));if(salah.length)throw Error('Format tanggal salah: '+salah[0]);
+ await api({act:'p_simpan',token,atur:{hs:Number($('hs').value),libur:{1:$('l1').value,2:$('l2').value},jp}});$('pesan').textContent='✅ Tersimpan. Guru melihatnya saat membuka menu.'});
+</script>
