@@ -78,17 +78,21 @@ PG.ultah=async()=>{let catatan='';const [ak,g]=await Promise.all([call('a_akun')
 const muatJs=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/'+u;s.onload=ok;s.onerror=()=>{s.remove();no(Error('Pustaka unduhan gagal dimuat. Periksa internet.'))};document.head.appendChild(s)});
 /* ambil halaman cetak yang dibuat tombol Cetak F4 tanpa membuka dialog cetak */
 const desain=()=>{let html='';document.body.appendChild=f=>{html=f.srcdoc;return f};try{$('#jp').onclick()}finally{delete document.body.appendChild}return html};
-async function gambar(){const html=desain();if(!html)throw Error('Desain jadwal tidak terbaca.');
+/* tandai PNG 300 DPI supaya dikenali berukuran F4 (330 x 215 mm) saat dicetak */
+async function png300(c){const b=new Uint8Array(await(await new Promise(ok=>c.toBlob(ok,'image/png'))).arrayBuffer()),x=new Uint8Array(21),v=new DataView(x.buffer);
+ v.setUint32(0,9);x.set([112,72,89,115],4);v.setUint32(8,11811);v.setUint32(12,11811);x[16]=1;let r=~0;for(let i=4;i<17;i++){r^=x[i];for(let k=0;k<8;k++)r=r>>>1^(0xedb88320&-(r&1))}v.setUint32(17,~r>>>0);
+ return new Blob([b.subarray(0,33),x,b.subarray(33)],{type:'image/png'})}
+async function gambar(skala=2){const html=desain();if(!html)throw Error('Desain jadwal tidak terbaca.');
  if(!window.html2canvas)await muatJs('html2canvas/1.4.1/html2canvas.min.js');
  const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-20000px;top:0;width:330mm;height:215mm;border:0';
  try{await new Promise(ok=>{f.onload=ok;f.srcdoc=html+'<style>body{position:relative;width:330mm;height:215mm;padding:8mm;background:#fff}.wm{position:absolute}.ist{background:#ffe9a8!important}</style>';document.body.appendChild(f)});
-  const d=f.contentDocument;await d.fonts.ready;return await html2canvas(d.body,{scale:2,backgroundColor:'#fff',windowWidth:d.body.scrollWidth,windowHeight:d.body.scrollHeight})}finally{f.remove()}}
-const unduh=async(b,jenis)=>{b.disabled=true;const t=b.textContent;b.textContent='Membuat…';try{const nama='Jadwal '+($('#jk').selectedOptions[0]?.text||'Kelas'),c=await gambar();
-  if(jenis==='png'){const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=nama+'.png';a.click()}
+  const d=f.contentDocument;await d.fonts.ready;return await html2canvas(d.body,{scale:skala,backgroundColor:'#fff',windowWidth:d.body.scrollWidth,windowHeight:d.body.scrollHeight})}finally{f.remove()}}
+const unduh=async(b,jenis)=>{b.disabled=true;const t=b.textContent;b.textContent='Membuat…';try{const nama='Jadwal '+($('#jk').selectedOptions[0]?.text||'Kelas'),c=await gambar(jenis==='png'?3898/(330*96/25.4):2);
+  if(jenis==='png'){const a=document.createElement('a');a.href=URL.createObjectURL(await png300(c));a.download=nama+' F4.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
   else{if(!window.jspdf)await muatJs('jspdf/2.5.1/jspdf.umd.min.js');const p=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[330,215]});p.addImage(c.toDataURL('image/jpeg',.95),'JPEG',0,0,330,215);p.save(nama+'.pdf')}
  }catch(e){toast(e.message,1)}b.textContent=t;b.disabled=false};
 const asli=PG.jadwal;if(asli)PG.jadwal=async function(){await asli.apply(this,arguments);const j=$('#jp');
- if(j&&!$('#upng'))for(const[jenis,label]of[['png','🖼️ Unduh PNG'],['pdf','📄 Unduh PDF']]){const b=document.createElement('button');b.type='button';b.className='gh';b.id='u'+jenis;b.textContent=label;b.onclick=()=>unduh(b,jenis);j.after(' ',b)}
+ if(j&&!$('#upng'))for(const[jenis,label]of[['png','🖼️ Unduh PNG F4'],['pdf','📄 Unduh PDF F4']]){const b=document.createElement('button');b.type='button';b.className='gh';b.id='u'+jenis;b.textContent=label;b.onclick=()=>unduh(b,jenis);j.after(' ',b)}
  };
 })();
 
