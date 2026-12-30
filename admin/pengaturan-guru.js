@@ -45,70 +45,6 @@ PG.alok=async()=>{const a=await muat();if(pg!=='alok')return;
  $('#alo').onclick=e=>otomatis(e.target);
  $('#alw').onclick=()=>{MP.forEach(([,v],n)=>v.forEach((x,i)=>sel(n,i).value=x));if(jdw.length)cek();$('#alh').textContent='Angka awal dikembalikan. Klik Simpan untuk memakainya.'};
  $('#als').onclick=e=>{const jp={};document.querySelectorAll('[data-m]').forEach(x=>(jp[x.dataset.m]??=[])[x.dataset.k]=+x.value||0);simpan(e.target,{jp})}};
-/* ===== BUAT JADWAL (otomatis & manual). Menyimpan lewat j_simpan yang sama dengan menu Jadwal Pelajaran ===== */
-const NM=['Pend. Agama','Pancasila','B. Indonesia','Matematika','IPAS','PJOK','Seni Budaya','B. Inggris','B. Sunda'],HR=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
-NAV.splice(NAV.findIndex(n=>n[0]==='CETAK DOKUMEN'),0,['buatjdw','Buat Jadwal','🪄']);
-/* rapi.js memindahkan menu jadwal ke kelompok lain; susul setelah semua script termuat */
-addEventListener('DOMContentLoaded',()=>{const i=NAV.findIndex(n=>n[0]==='buatjdw'),x=NAV.splice(i,1)[0],j=NAV.findIndex(n=>n[0]==='jadwal');NAV.splice(j<0?i:j,0,x);if(U&&$('#nv').children.length)nav()});
-const jam=m=>String(m/60|0).padStart(2,'0')+'.'+String(m%60).padStart(2,'0');
-/* JP disebar rata per hari, mapel dipasang 2 JP berurutan, PJOK di jam awal */
-function susun(jp,hari,mulai,ist,kosongkan){
- const T=jp.reduce((a,x)=>a+x[1],0),sisa=Array.from({length:6},(_,d)=>d<hari?Math.floor(T/hari)+(d<T%hari?1:0):0),maks=Math.max(...sisa),isi=sisa.map(()=>[]);
- const blok=[];jp.forEach(([n,j])=>{if(n==='PJOK'){if(j)blok.push([n,j])}else{for(;j>1;j-=2)blok.push([n,2]);if(j)blok.push([n,1])}});
- blok.sort((a,b)=>(b[0]==='PJOK')-(a[0]==='PJOK')||b[1]-a[1]);
- const pasang=(n,j)=>{let d=-1;for(let i=0;i<hari;i++)if(sisa[i]>=j&&(d<0||(isi[d].includes(n)-isi[i].includes(n)||sisa[i]-sisa[d])>0))d=i;
-  if(d<0){for(;j;j--)pasang(n,1);return}sisa[d]-=j;while(j--)isi[d].push(n)};
- blok.forEach(b=>pasang(...b));
- const rows=[];let t=mulai;for(let s=0;s<maks;s++){rows.push([jam(t)+'-'+jam(t+=35),...isi.map(h=>kosongkan?'':h[s]||'')]);if(ist&&s%3===2&&s<maks-1)rows.push([jam(t)+'-'+jam(t+=ist),...HR.map((_,d)=>d<hari?'Istirahat':'')])}
- return rows}
-const rentang=w=>{const m=String(w||'').match(/(\d\d?)[.:](\d\d)\s*[-–]\s*(\d\d?)[.:](\d\d)/);return m?[m[1]*60+ +m[2],m[3]*60+ +m[4]]:null};
-const POLAG={'Pend. Agama':POLA[0],PJOK:POLA[5],'B. Inggris':POLA[7],'B. Sunda':POLA[8]};
-/* bentrok = mapel guru yang sama, hari sama, jamnya beririsan dengan kelas lain */
-function bentrok(data,lain,guru){const h=[];data.forEach((r,i)=>{const a=rentang(r[0]);if(!a)return;for(let j=1;j<7;j++)for(const n of guru){if(!POLAG[n].test(r[j]||''))continue;
- const kl=lain.filter(l=>l.baris.some(x=>{const b=rentang(x[0]);return b&&a[0]<b[1]&&b[0]<a[1]&&POLAG[n].test(x[j]||'')})).map(l=>l.k);if(kl.length)h.push({i,j,n,kl})}});return h}
-/* acak urutan pelajaran di hari yang sama; Istirahat dan kotak kosong tetap di tempatnya */
-function hindari(rows,lain,guru,hari){const acak=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
- const hr=Array.from({length:hari},(_,d)=>{const slot=[],blok=[];rows.forEach((r,i)=>{const v=r[d+1];if(!v||/istirahat/i.test(v))return;slot.push(i);const p=blok[blok.length-1];p&&p[0]===v?p.push(v):blok.push([v])});return{slot,blok}});
- let baik=rows,n=bentrok(rows,lain,guru).length;for(let k=0;k<800&&n;k++){const c=baik.map(r=>[...r]);hr.forEach(({slot,blok},d)=>{if(Math.random()<.5)return;acak(blok).flat().forEach((v,x)=>c[slot[x]][d+1]=v)});const m=bentrok(c,lain,guru).length;if(m<n){n=m;baik=c}}return baik}
-/* baris jam: 35 menit, lalu 15 menit, lalu 8 x 35 menit */
-const MAPEL=[...NM,'Kokurikuler','Koding/KA','Literasi','Istirahat','Upacara Bendera','Senam Anak Indo. Hebat','Shalat Dhuha','Pramuka/Paskibra'];
-const jamShift=(rows,mulai)=>{let t=mulai;rows.forEach((r,i)=>r[0]=jam(t)+'-'+jam(t+=i===1?15:35));return rows};
-const pilih=(v,i,j)=>`<select data-i="${i}" data-j="${j}" title="${esc(v)}" style="width:100%;padding:8px 4px;font-size:13px">${['',...MAPEL,...(v&&!MAPEL.includes(v)?[v]:[]),'Lainnya…'].map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
-PG.buatjdw=async()=>{const [a,r]=[await muat(),R||await ringkas()];if(pg!=='buatjdw')return;let data=[],ubah=false,kls='',lain=[];
- $('#m').innerHTML=head('Buat Jadwal','1 JP = 35 menit. Susun otomatis atau isi manual, lalu simpan.','<button class="pr" id="bs" disabled>💾 Simpan Jadwal</button>')+
- `<div class="card"><p>Kelas <select id="bk2">${r.kelas.map(k=>`<option>${esc(k.kelas)}</option>`).join('')}</select> Waktu <select id="bs2"><option value="06:30">Kelas Pagi</option><option value="12:30">Kelas Siang</option></select> Mulai <input id="bm" type="time" value="06:30"> <select id="bh"><option value="6">6 hari</option><option value="5">5 hari</option></select></p>
- <p><label><input type="checkbox" id="bko" checked> Sertakan Kokurikuler</label> · Maksimal <input id="bx" type="number" min="20" max="48" value="36" style="width:75px"> JP per minggu</p>
- <p>Diajar satu guru mapel untuk semua kelas: ${Object.keys(POLAG).map(n=>`<label><input type="checkbox" class="bgr" value="${n}" ${n==='Pend. Agama'||n==='PJOK'?'checked':''}> ${n}</label>`).join(' ')}</p><p><button class="pr" id="ba">⚡ Susun Otomatis</button> <button class="gh" id="bn">✍️ Kosongkan untuk Isi Manual</button> <button class="gh" id="bl">↺ Muat yang Tersimpan</button> <button class="gh" id="bj">🕒 Terapkan Jam Pagi/Siang</button></p><p>Kelas paralel <select id="bsl"></select> <button class="gh" id="bsb">📋 Salin Jadwalnya</button></p><p id="bt"></p><div id="bb"></div><datalist id="bd">${[...NM,'Kokurikuler','Upacara','Istirahat','Pramuka'].map(n=>`<option value="${n}">`).join('')}</datalist><div style="overflow-x:auto" id="bg"></div></div>`;
- $('#bh').value=a.hs||6;
- const tk=()=>tingkat($('#bk2').value),target=()=>{const t=tk(),l=MP.map(([n,v],m)=>[NM[m],+(a.jp?.[n]?.[t-1]??v[t-1])||0]);
-  if($('#bko').checked)l.push(['Kokurikuler',Math.max(0,Math.min(l.slice(0,7).filter(x=>x[1]).length,(+$('#bx').value||36)-l.reduce((s,x)=>s+x[1],0)))]);return l};
- const guru=()=>[...document.querySelectorAll('.bgr:checked')].map(x=>x.value);
- const tanda=()=>{const b=bentrok(data,lain,guru());document.querySelectorAll('#bg input').forEach(x=>{const hit=b.some(c=>c.i==x.dataset.i&&c.j==x.dataset.j);x.style.background=hit?'#fecaca':'';x.title=hit?'Jam bentrok':''});
-  $('#bb').innerHTML=b.length?`<div class="card err"><b>⚠️ Jam bentrok (${b.length})</b><br>${b.map(c=>esc(c.n+': '+HR[c.j-1]+' '+data[c.i][0]+' juga di '+c.kl.map(k=>nk(k)).join(', '))).join('<br>')}</div>`:'';return b.length};
- const info=()=>{if(!tk())return $('#bt').textContent='Tingkat kelas tidak dikenali dari namanya.';const l=target(),T=l.reduce((s,x)=>s+x[1],0),
-  beda=l.filter(x=>x[1]).map(([n,w])=>{const p=POLA[NM.indexOf(n)],c=data.flatMap(r=>r.slice(1,7)).filter(v=>p?p.test(v||''):v===n).length;return c===w?'':n+' '+(c<w?'kurang '+(w-c):'lebih '+(c-w))}).filter(Boolean);
-  $('#bt').innerHTML=`<b>Kelas ${tk()<4?'rendah':'tinggi'} · target ${T} JP per minggu.</b> `+(data.length?beda.length?esc(beda.join(', '))+'.':'✅ Semua sesuai target.':'')+(T>(+$('#bx').value||36)?' ⚠️ Mapel wajib saja sudah melebihi batas.':'');tanda()};
- const gambar=()=>{$('#bg').innerHTML=data.length?`<table style="table-layout:fixed;min-width:1180px"><colgroup><col style="width:150px">${'<col>'.repeat(6)}</colgroup><thead><tr><th>Waktu</th>${HR.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${data.map((row,i)=>`<tr>${[0,1,2,3,4,5,6].map(j=>`<td>${j?pilih(row[j]||'',i,j):`<input data-i="${i}" data-j="0" value="${esc(row[0]||'')}" style="width:100%;padding:8px 6px;font-size:13px">`}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';$('#bs').disabled=!data.some(r=>r.slice(1).some(Boolean));info()};
- const awal=()=>{const[h,m]=($('#bm').value||'06:30').split(':');return h*60+ +m};
- const kosong10=()=>jamShift(Array.from({length:10},()=>Array(7).fill('')),awal());
- /* tulis ulang hanya kolom Waktu */
- const hitungJam=()=>{if(!data.length)return;jamShift(data,awal());ubah=true;gambar()};
- const buat=kosong=>{if(!tk())return info();const isiPel=data.some(r=>r.slice(1).some(Boolean));if(isiPel&&!confirm('Ganti isian di layar? Jadwal tersimpan baru berubah setelah Simpan.'))return;
-  const hr=+$('#bh').value,lama=data[0]&&data[0].slice(1,7).some(Boolean)&&!data[0].slice(1,7).some(v=>POLA.some(x=>x.test(v||'')))?data[0]:null,baris=kosong10();
-  HR.forEach((_,d)=>{if(d<hr){baris[0][d+1]=lama?lama[d+1]||'':BIASA[d];baris[1][d+1]='Literasi'}});
-  if(!kosong){const p=susun(target(),hr,0,0,false),n=p.length,ist=n<=7,isi=p.map(r=>['',...r.slice(1)]);if(ist)isi.splice(3,0,['',...HR.map((_,d)=>d<hr?'Istirahat':'')]);
-   while(isi.length<8)isi.push(Array(7).fill(''));const hasil=hindari(isi,lain,guru(),hr);baris.splice(2,baris.length-2,...hasil);jamShift(baris,awal());if(!ist)toast('Jam harian penuh, baris Istirahat tidak disisipkan. Pakai 6 hari atau isi manual.',1)}
-  data=baris;ubah=true;gambar()};
- const buka=async()=>{const k=$('#bk2').value;data=[];$('#bg').textContent='Memuat…';$('#bs').disabled=true;try{const x=await call('j_muat',{kelas:k});if(k!==$('#bk2').value)return;const l=await Promise.all(r.kelas.map(c=>c.kelas).filter(c=>c!==k).map(async c=>({k:c,baris:(await call('j_muat',{kelas:c})).baris||[]})));if(k!==$('#bk2').value)return;lain=l;kls=x.kelas||k;const par=l.filter(c=>tingkat(c.k)&&tingkat(c.k)===tingkat(k)&&c.baris.some(r=>r.slice(1,7).some(v=>POLA.some(p=>p.test(v||'')))));
-  $('#bsl').innerHTML=par.length?par.map(c=>`<option>${esc(c.k)}</option>`).join(''):'<option value="">belum ada jadwal</option>';$('#bsb').disabled=!par.length;data=x.baris||[];ubah=false;const w=data[0]&&rentang(data[0][0]);if(w){$('#bs2').value=w[0]>=660?'12:30':'06:30';$('#bm').value=$('#bs2').value}if(!data.length)data=kosong10();gambar()}catch(e){$('#bg').textContent=e.message;kls=''}};
- $('#bk2').onchange=()=>{if(ubah&&!confirm('Perubahan belum disimpan. Pindah kelas?')){$('#bk2').value=kls;return}buka()};
- $('#bsb').onclick=()=>{const c=lain.find(c=>c.k===$('#bsl').value);if(!c)return;if(data.some(r=>r.slice(1).some(Boolean))&&!confirm('Ganti isian di layar dengan jadwal kelas '+c.k+'?'))return;
-  data=c.baris.map(r=>Array.from({length:7},(_,j)=>String(r[j]||'')));ubah=true;const n=bentrok(data,lain,guru()).length,a=data.findIndex(r=>r.slice(1).some(v=>POLA.some(p=>p.test(v))));
-  if(n&&a>=0&&confirm(n+' jam guru mapel bentrok. Atur ulang urutannya? Mapel dan jumlah jam tetap, urutan hari/jam bisa berubah. Pilih Batal untuk menyalin persis.'))data=[...data.slice(0,a),...hindari(data.slice(a),lain,guru(),+$('#bh').value)];gambar()};
- $('#ba').onclick=()=>buat(false);$('#bn').onclick=()=>buat(true);$('#bl').onclick=()=>{if(!ubah||confirm('Buang perubahan di layar?'))buka()};$('#bko').onchange=$('#bx').oninput=info;$('#bj').onclick=hitungJam;$('#bm').onchange=hitungJam;$('#bs2').onchange=()=>{$('#bm').value=$('#bs2').value;hitungJam()};document.querySelectorAll('.bgr').forEach(x=>x.onchange=info);
- $('#bg').oninput=e=>{const d=e.target.dataset;let v=e.target.value;if(v==='Lainnya…'){v=(prompt('Tulis nama mapel/kegiatan:')||'').trim();data[d.i][d.j]=v;ubah=true;return gambar()}data[d.i][d.j]=v;ubah=true;$('#bs').disabled=false;info()};
- $('#bs').onclick=async e=>{const n=tanda();if(!confirm((n?'Masih ada '+n+' jam bentrok. ':'')+'Simpan? Jadwal lama kelas '+kls+' akan diganti.'))return;e.target.disabled=true;try{await call('j_simpan',{kelas:kls,baris:data.filter(r=>r.some(Boolean))});ubah=false;jdw=[];toast('✓ Jadwal tersimpan')}catch(x){toast(x.message,1)}e.target.disabled=false};
- if(r.kelas.length)await buka()};
 
 })();
 
@@ -160,4 +96,30 @@ const asli=PG.jadwal;if(asli)PG.jadwal=async function(){await asli.apply(this,ar
 (()=>{const P=HTMLIFrameElement.prototype,d=Object.getOwnPropertyDescriptor(P,'srcdoc');
 const kapital=h=>h.replace(/(<br>Wali Kelas<b>)([^<]*)/,(_,a,n)=>{const[x,...g]=n.split(',');return a+[x.toUpperCase(),...g].join(',')});
 Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,set(v){d.set.call(this,v);const h=d.get.call(this);if(h.includes('<title>Jadwal '))this.setAttribute('srcdoc',kapital(h))}});
+})();
+
+/* Jadwal Pelajaran: mapel dipilih dari daftar, simpan otomatis, jam pagi/siang, salin kelas */
+(()=>{
+const MAPEL=['Pendidikan Agama Islam','Pendidikan Pancasila','Bahasa Indonesia','Matematika','Ilmu Pengetahuan Alam dan Sosial (IPAS)','PJOK','Seni Musik','Seni Rupa','Seni Teater','Seni Tari','Bahasa Sunda','Bahasa Inggris'],
+ GIAT=['Istirahat','Upacara Bendera','Pembiasaan','Literasi','Kokurikuler','Senam Anak Indo. Hebat','Shalat Dhuha','Pramuka/Paskibra'];
+const opsi=a=>a.map(v=>`<option>${esc(v)}</option>`).join('');
+const isiSumber=()=>{const a=$('#jsl'),b=$('#jk');if(a&&b&&a.options.length!==b.options.length)a.innerHTML=b.innerHTML};
+const daftar=()=>{isiSumber();document.querySelectorAll('#jt input[data-j]:not([data-j="0"])').forEach(x=>{const v=x.value,s=document.createElement('select');s.dataset.i=x.dataset.i;s.dataset.j=x.dataset.j;s.style.cssText='width:100%;min-width:150px';
+ s.innerHTML=`<option value=""></option><optgroup label="Mata Pelajaran">${opsi(MAPEL)}</optgroup><optgroup label="Kegiatan">${opsi(GIAT)}</optgroup>${v&&!MAPEL.includes(v)&&!GIAT.includes(v)?`<optgroup label="Isian lama">${opsi([v])}</optgroup>`:''}`;s.value=v;x.replaceWith(s)})};
+const isi=(i,j,v)=>{const e=document.querySelector(`#jt [data-i="${i}"][data-j="${j}"]`);if(!e)return;if(e.tagName==='SELECT'&&v&&![...e.options].some(o=>o.value===v))e.add(new Option(v,v));e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};
+const baris=()=>new Set([...document.querySelectorAll('#jt [data-i]')].map(e=>e.dataset.i)).size;
+let tunda;
+const asli=PG.jadwal;if(!asli)return;
+PG.jadwal=async function(){clearTimeout(tunda);await asli.apply(this,arguments);const t=$('#jt');
+ if(t&&!$('#jsl')){new MutationObserver(daftar).observe(t,{childList:true,subtree:true});daftar();
+  /* simpan sendiri 2 detik setelah perubahan terakhir */
+  t.addEventListener('input',()=>{clearTimeout(tunda);tunda=setTimeout(()=>{if(pg==='jadwal'&&t.isConnected)$('#js').click()},2000)});
+  $('#jk').addEventListener('change',()=>{if(tunda){clearTimeout(tunda);tunda=0}},true);
+  t.parentElement.insertAdjacentHTML('beforebegin','<p><button class="gh" id="jpg">🌅 Jam Pagi</button> <button class="gh" id="jsg">🌇 Jam Siang</button> · Salin dari <select id="jsl"></select> <button class="gh" id="jsb">📋 Salin</button> <small>Perubahan tersimpan otomatis.</small></p>');
+  const jamkan=m=>{const f=x=>String(x/60|0).padStart(2,'0')+'.'+String(x%60).padStart(2,'0');for(let i=0;i<baris();i++)isi(i,0,f(m)+'-'+f(m+=i===1?15:35))};
+  $('#jpg').onclick=()=>jamkan(390);$('#jsg').onclick=()=>jamkan(750);
+  $('#jsb').onclick=async e=>{const k=$('#jsl').value,tujuan=$('#jk').value;if(!k||k===tujuan)return toast('Pilih kelas lain sebagai sumber.',1);if(!confirm('Ganti jadwal '+nk(tujuan)+' dengan jadwal '+nk(k)+'?'))return;e.target.disabled=true;
+   try{const b=(await call('j_muat',{kelas:k})).baris||[];if(!b.length)throw Error('Kelas itu belum punya jadwal.');if($('#jk')?.value!==tujuan)return;while(baris()<b.length){$('#jb').click()}daftar();
+    for(let i=0;i<baris();i++)for(let j=0;j<7;j++)isi(i,j,String(b[i]?.[j]||''))}catch(x){toast(x.message,1)}e.target.disabled=false}}
+ daftar()};
 })();
