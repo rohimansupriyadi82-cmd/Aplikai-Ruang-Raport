@@ -14,9 +14,10 @@ function cek(){const d=$('#alc');if(!d)return;const ada=jdw.filter(j=>j.t&&j.isi
  const tanda=(a,w)=>!a&&!w?'<td class="c">-</td>':`<td class="c"><span class="tg ${a<w?'r':a>w?'w':''}">${a===w?'✅':a<w?'Kurang '+(w-a):'Lebih '+(a-w)}</span><br><small>${a} dari ${w} JP</small></td>`;
  d.innerHTML='<h3>Cek Selisih Jadwal</h3>'+(ada.length?`<div class="tw"><table><thead><tr><th>Mata Pelajaran</th>${ada.map(j=>`<th class="c">${esc(j.k)}</th>`).join('')}</tr></thead><tbody>${MP.map(([n],m)=>`<tr><td>${esc(n)}</td>${ada.map(j=>tanda(hitung(j.isi)[m],+sel(m,j.t-1).value||0)).join('')}</tr>`).join('')}</tbody></table></div>`:'<p>Belum ada jadwal yang terisi.</p>')+
   (tanpa.length?`<p>Belum ada jadwal: ${esc(tanpa.join(', '))}</p>`:'')+(lain.length?`<p>Isi jadwal yang tidak dihitung: ${esc(lain.join(', '))}</p>`:'')}
-async function muatJadwal(){const kl=(await call('a_ringkas')).kelas.map(x=>x.kelas),h=[];
- for(const k of kl){h.push({k,t:tingkat(k),isi:((await call('j_muat',{kelas:k})).baris||[]).flatMap(r=>r.slice(1,7)).map(v=>String(v||'').trim()).filter(Boolean)});if(pg!=='alok')return}
- jdw=h;cek()}
+/* semua rombel diminta bersamaan, bukan satu per satu */
+async function muatJadwal(){const kl=(await call('a_ringkas')).kelas.map(x=>x.kelas),
+ h=await Promise.all(kl.map(async k=>({k,t:tingkat(k),isi:((await call('j_muat',{kelas:k})).baris||[]).flatMap(r=>r.slice(1,7)).map(v=>String(v||'').trim()).filter(Boolean)})));
+ if(pg!=='alok')return;jdw=h;cek()}
 /* hanya mengisi tabel; tersimpan setelah Admin menekan Simpan */
 async function otomatis(b){b.disabled=true;try{await muatJadwal();if(pg!=='alok')return;const pakai=[],kosong=[];
  for(let t=1;t<=6;t++){const j=jdw.find(j=>j.t===t&&hitung(j.isi).some(Boolean));if(!j){kosong.push(t);continue}hitung(j.isi).forEach((v,n)=>{if(v)sel(n,t-1).value=v});pakai.push(j.k)}
@@ -36,7 +37,7 @@ PG.alok=async()=>{const a=await muat();if(pg!=='alok')return;
  $('#m').innerHTML=head('Alokasi Jam','Jumlah jam pelajaran (JP) per minggu tiap kelas.','<button class="gh" id="alo">⚡ Isi Otomatis dari Jadwal</button><button class="gh" id="alw">↺ Angka Awal</button><button class="pr" id="als">💾 Simpan</button>')+
  '<p id="alh">Isi manual di tabel, atau isi otomatis dari Jadwal Pelajaran.</p>'+
  `<div class="tw"><table><thead><tr><th>Mata Pelajaran</th>${['I','II','III','IV','V','VI'].map(k=>`<th class="c">${k}</th>`).join('')}</tr></thead><tbody>${MP.map(([n,v])=>`<tr><td>${esc(n)}</td>${v.map((x,i)=>`<td class="c"><input class="n" type="number" min="0" max="20" data-m="${esc(n)}" data-k="${i}" value="${esc(a.jp?.[n]?.[i]??x)}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="card" id="alc" style="margin-top:18px">Memeriksa jadwal…</div>`;
- jdw=[];$('#m .tw').oninput=()=>{if(jdw.length)cek()};muatJadwal().catch(x=>{const d=$('#alc');if(d)d.textContent='Jadwal belum bisa dibaca: '+x.message});
+ if(jdw.length)cek();$('#m .tw').oninput=()=>{if(jdw.length)cek()};muatJadwal().catch(x=>{const d=$('#alc');if(d)d.textContent='Jadwal belum bisa dibaca: '+x.message});
  $('#alo').onclick=e=>otomatis(e.target);
  $('#alw').onclick=()=>{MP.forEach(([,v],n)=>v.forEach((x,i)=>sel(n,i).value=x));if(jdw.length)cek();$('#alh').textContent='Angka awal dikembalikan. Klik Simpan untuk memakainya.'};
  $('#als').onclick=e=>{const jp={};document.querySelectorAll('[data-m]').forEach(x=>(jp[x.dataset.m]??=[])[x.dataset.k]=+x.value||0);simpan(e.target,{jp})}};
