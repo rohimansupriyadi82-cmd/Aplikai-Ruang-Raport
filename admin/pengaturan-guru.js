@@ -49,7 +49,7 @@ PG.alok=async()=>{const a=await muat();if(pg!=='alok')return;
 const NM=['Pend. Agama','Pancasila','B. Indonesia','Matematika','IPAS','PJOK','Seni Budaya','B. Inggris','B. Sunda'],HR=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 NAV.splice(NAV.findIndex(n=>n[0]==='CETAK DOKUMEN'),0,['buatjdw','Buat Jadwal','🪄']);
 /* rapi.js memindahkan menu jadwal ke kelompok lain; susul setelah semua script termuat */
-addEventListener('DOMContentLoaded',()=>{const i=NAV.findIndex(n=>n[0]==='buatjdw'),x=NAV.splice(i,1)[0],j=NAV.findIndex(n=>n[0]==='jadwal');NAV.splice(j<0?i:j+1,0,x);if(U&&$('#nv').children.length)nav()});
+addEventListener('DOMContentLoaded',()=>{const i=NAV.findIndex(n=>n[0]==='buatjdw'),x=NAV.splice(i,1)[0],j=NAV.findIndex(n=>n[0]==='jadwal');NAV.splice(j<0?i:j,0,x);if(U&&$('#nv').children.length)nav()});
 const jam=m=>String(m/60|0).padStart(2,'0')+'.'+String(m%60).padStart(2,'0');
 /* JP disebar rata per hari, mapel dipasang 2 JP berurutan, PJOK di jam awal */
 function susun(jp,hari,mulai,ist,kosongkan){
