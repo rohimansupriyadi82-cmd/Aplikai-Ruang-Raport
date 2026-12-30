@@ -188,3 +188,13 @@ const asli=PG.jadwal;if(asli)PG.jadwal=async function(){await asli.apply(this,ar
  const s=document.createElement('select');s.id='jtm';s.title='Tema cetak';s.innerHTML=Object.entries(TEMA).map(([k,v])=>`<option value="${k}">🎨 ${v[0]}</option>`).join('');s.value=pakai;
  s.onchange=()=>{pakai=s.value;try{localStorage.setItem('tema-jadwal-admin',pakai)}catch(e){}};j.before(s,' ')};
 })();
+
+/* baris "Semester • Tahun Pelajaran" di judul jadwal (semua tema), mengikuti menu Semester Aktif */
+(()=>{let per={sem:2,tp:'2026/2027'};
+const P=HTMLIFrameElement.prototype,d=Object.getOwnPropertyDescriptor(P,'srcdoc');
+Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,set(v){d.set.call(this,v);let h=d.get.call(this);if(!h.includes('<title>Jadwal '))return;
+ const t='Semester '+per.sem+' • Tahun Pelajaran '+esc(per.tp);
+ h=/Semester [12] • Tahun Pelajaran [^<]*/.test(h)?h.replace(/Semester [12] • Tahun Pelajaran [^<]*/,()=>t):h.replace('• Kabupaten Bekasi</p>',()=>'• Kabupaten Bekasi</p><p style="font-weight:700">📅 '+t+'</p>');
+ this.setAttribute('srcdoc',h)}});
+const asli=PG.jadwal;if(asli)PG.jadwal=async function(){call('a_periode').then(r=>{if(r.periode&&r.periode.tp)per=r.periode}).catch(()=>{});await asli.apply(this,arguments)};
+})();
