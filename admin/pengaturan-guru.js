@@ -9,15 +9,19 @@ const tingkat=k=>{const m=String(k).toUpperCase().replace(/KELAS|\s/g,'').match(
 const hitung=isi=>POLA.map(p=>isi.filter(v=>p.test(v)).length);
 let jdw=[];
 /* bandingkan jadwal tiap rombel dengan angka yang sedang ada di tabel atas */
-function cek(){const d=$('#alc');if(!d)return;const ada=jdw.filter(j=>j.t&&j.isi.length),tanpa=jdw.filter(j=>!ada.includes(j)).map(j=>j.k);
+function cek(){const d=$('#alc');if(!d)return;const ada=jdw.filter(j=>j.t&&j.isi.length),tanpa=jdw.filter(j=>!ada.includes(j)&&!j.galat).map(j=>j.k),rusak=jdw.filter(j=>j.galat);
  const lain=[...new Set(ada.flatMap(j=>j.isi).filter(v=>!POLA.some(p=>p.test(v))))];
  const tanda=(a,w)=>!a&&!w?'<td class="c">-</td>':`<td class="c"><span class="tg ${a<w?'r':a>w?'w':''}">${a===w?'✅':a<w?'Kurang '+(w-a):'Lebih '+(a-w)}</span><br><small>${a} dari ${w} JP</small></td>`;
  d.innerHTML='<h3>Cek Selisih Jadwal</h3>'+(ada.length?`<div class="tw"><table><thead><tr><th>Mata Pelajaran</th>${ada.map(j=>`<th class="c">${esc(j.k)}</th>`).join('')}</tr></thead><tbody>${MP.map(([n],m)=>`<tr><td>${esc(n)}</td>${ada.map(j=>tanda(hitung(j.isi)[m],+sel(m,j.t-1).value||0)).join('')}</tr>`).join('')}</tbody></table></div>`:'<p>Belum ada jadwal yang terisi.</p>')+
-  (tanpa.length?`<p>Belum ada jadwal: ${esc(tanpa.join(', '))}</p>`:'')+(lain.length?`<p>Isi jadwal yang tidak dihitung: ${esc(lain.join(', '))}</p>`:'')}
-/* semua rombel diminta bersamaan, bukan satu per satu */
-async function muatJadwal(){const kl=(await call('a_ringkas')).kelas.map(x=>x.kelas),
- h=await Promise.all(kl.map(async k=>({k,t:tingkat(k),isi:((await call('j_muat',{kelas:k})).baris||[]).flatMap(r=>r.slice(1,7)).map(v=>String(v||'').trim()).filter(Boolean)})));
- if(pg!=='alok')return;jdw=h;cek()}
+  (rusak.length?`<p class="err">Gagal dibaca: ${esc(rusak.map(j=>j.k).join(', '))} (${esc(rusak[0].galat)})</p>`:'')+(tanpa.length?`<p>Belum ada jadwal: ${esc(tanpa.join(', '))}</p>`:'')+(lain.length?`<p>Isi jadwal yang tidak dihitung: ${esc(lain.join(', '))}</p>`:'')}
+/* semua rombel diminta bersamaan; tiap hasil langsung ditampilkan */
+const batas=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('server tidak menjawab dalam 45 detik')),45000))]);
+const lapor=t=>{const d=$('#alc');if(d&&!jdw.length)d.textContent=t};
+async function muatJadwal(){lapor('Mengambil daftar kelas…');
+ const kl=(R||await batas(ringkas())).kelas.map(x=>x.kelas),h=[];let n=0;lapor('Membaca jadwal 0 dari '+kl.length+' kelas…');
+ await Promise.all(kl.map(async(k,i)=>{try{const r=await batas(call('j_muat',{kelas:k}));h[i]={k,t:tingkat(k),isi:(r.baris||[]).flatMap(r=>r.slice(1,7)).map(v=>String(v||'').trim()).filter(Boolean)}}catch(x){h[i]={k,t:tingkat(k),isi:[],galat:x.message}}
+  n++;if(pg!=='alok')return;jdw=h.filter(Boolean);cek();const d=$('#alc');if(d&&n<kl.length)d.insertAdjacentHTML('beforeend','<p>Membaca jadwal '+n+' dari '+kl.length+' kelas…</p>')}));
+ if(!kl.length)lapor('Belum ada kelas.')}
 /* hanya mengisi tabel; tersimpan setelah Admin menekan Simpan */
 async function otomatis(b){b.disabled=true;try{await muatJadwal();if(pg!=='alok')return;const pakai=[],kosong=[];
  for(let t=1;t<=6;t++){const j=jdw.find(j=>j.t===t&&hitung(j.isi).some(Boolean));if(!j){kosong.push(t);continue}hitung(j.isi).forEach((v,n)=>{if(v)sel(n,t-1).value=v});pakai.push(j.k)}
