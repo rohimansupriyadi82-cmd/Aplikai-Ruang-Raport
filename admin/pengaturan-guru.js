@@ -82,11 +82,13 @@ const desain=()=>{let html='';document.body.appendChild=f=>{html=f.srcdoc;return
 async function png300(c){const b=new Uint8Array(await(await new Promise(ok=>c.toBlob(ok,'image/png'))).arrayBuffer()),x=new Uint8Array(21),v=new DataView(x.buffer);
  v.setUint32(0,9);x.set([112,72,89,115],4);v.setUint32(8,11811);v.setUint32(12,11811);x[16]=1;let r=~0;for(let i=4;i<17;i++){r^=x[i];for(let k=0;k<8;k++)r=r>>>1^(0xedb88320&-(r&1))}v.setUint32(17,~r>>>0);
  return new Blob([b.subarray(0,33),x,b.subarray(33)],{type:'image/png'})}
+/* digambar oleh browser sendiri (SVG), jadi jarak huruf sama dengan tampilan asli */
 async function gambar(skala=2){const html=desain();if(!html)throw Error('Desain jadwal tidak terbaca.');
- if(!window.html2canvas)await muatJs('html2canvas/1.4.1/html2canvas.min.js');
- const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-20000px;top:0;width:330mm;height:215mm;border:0';
- try{await new Promise(ok=>{f.onload=ok;f.srcdoc=html+'<style>body{position:relative;width:330mm;height:215mm;padding:8mm;background:#fff}.wm{position:absolute}.ist{background:#ffe9a8!important}</style>';document.body.appendChild(f)});
-  const d=f.contentDocument;await d.fonts.ready;return await html2canvas(d.body,{scale:skala,backgroundColor:'#fff',windowWidth:d.body.scrollWidth,windowHeight:d.body.scrollHeight})}finally{f.remove()}}
+ const W=1247,H=813,L=Math.round(W*skala),T=Math.round(H*skala),doc=new DOMParser().parseFromString(html,'text/html'),st=doc.createElement('style');
+ st.textContent='html{width:'+W+'px;height:'+H+'px;overflow:hidden}body{margin:0!important;box-sizing:border-box;width:'+W+'px!important;height:'+H+'px;padding:8mm!important;position:relative;font-family:"Segoe UI",Arial,sans-serif!important}.wm{position:absolute!important}td{overflow:hidden;overflow-wrap:anywhere;padding:.5mm 1mm!important;font-size:9.5pt}td i{font-size:11pt!important;margin-right:1mm!important}';doc.body.appendChild(st);
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+L+'" height="'+T+'" viewBox="0 0 '+W+' '+H+'"><foreignObject width="'+W+'" height="'+H+'">'+new XMLSerializer().serializeToString(doc.documentElement)+'</foreignObject></svg>';
+ const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(Error('Gambar tidak bisa dibuat.'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+ const c=document.createElement('canvas');c.width=L;c.height=T;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,L,T);x.drawImage(img,0,0);return c}
 const unduh=async(b,jenis)=>{b.disabled=true;const t=b.textContent;b.textContent='Membuat…';try{const nama='Jadwal '+($('#jk').selectedOptions[0]?.text||'Kelas'),c=await gambar(jenis==='png'?3898/(330*96/25.4):2);
   if(jenis==='png'){const a=document.createElement('a');a.href=URL.createObjectURL(await png300(c));a.download=nama+' F4.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
   else{if(!window.jspdf)await muatJs('jspdf/2.5.1/jspdf.umd.min.js');const p=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[330,215]});p.addImage(c.toDataURL('image/jpeg',.95),'JPEG',0,0,330,215);p.save(nama+'.pdf')}
