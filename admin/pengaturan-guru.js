@@ -66,11 +66,10 @@ const POLAG={'Pend. Agama':POLA[0],PJOK:POLA[5],'B. Inggris':POLA[7],'B. Sunda':
 /* bentrok = mapel guru yang sama, hari sama, jamnya beririsan dengan kelas lain */
 function bentrok(data,lain,guru){const h=[];data.forEach((r,i)=>{const a=rentang(r[0]);if(!a)return;for(let j=1;j<7;j++)for(const n of guru){if(!POLAG[n].test(r[j]||''))continue;
  const kl=lain.filter(l=>l.baris.some(x=>{const b=rentang(x[0]);return b&&a[0]<b[1]&&b[0]<a[1]&&POLAG[n].test(x[j]||'')})).map(l=>l.k);if(kl.length)h.push({i,j,n,kl})}});return h}
-/* acak urutan pelajaran tiap hari dan pertukaran hari, ambil yang bentroknya paling sedikit */
-function hindari(rows,lain,guru,hari){const acak=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]),slot=rows.map((r,i)=>r.includes('Istirahat')?-1:i).filter(i=>i>=0);
- const blok=Array.from({length:hari},(_,d)=>{const b=[];slot.forEach(i=>{const v=rows[i][d+1];if(!v)return;const p=b[b.length-1];p&&p[0]===v?p.push(v):b.push([v])});return b});
- let baik=rows,n=bentrok(rows,lain,guru).length;for(let k=0;k<600&&n;k++){const hr=acak(blok).map(b=>acak(b).flat()),c=rows.map(r=>[...r]);slot.forEach((i,s)=>hr.forEach((h,d)=>c[i][d+1]=h[s]||''));const m=bentrok(c,lain,guru).length;if(m<n){n=m;baik=c}}return baik}
-const BIASA=['Upacara Bendera','Senam Anak Indo. Hebat','Senam Anak Indo. Hebat','Senam Anak Indo. Hebat','Shalat Dhuha','Pramuka/Paskibra'];
+/* acak urutan pelajaran di hari yang sama; Istirahat dan kotak kosong tetap di tempatnya */
+function hindari(rows,lain,guru,hari){const acak=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+ const hr=Array.from({length:hari},(_,d)=>{const slot=[],blok=[];rows.forEach((r,i)=>{const v=r[d+1];if(!v||/istirahat/i.test(v))return;slot.push(i);const p=blok[blok.length-1];p&&p[0]===v?p.push(v):blok.push([v])});return{slot,blok}});
+ let baik=rows,n=bentrok(rows,lain,guru).length;for(let k=0;k<800&&n;k++){const c=baik.map(r=>[...r]);hr.forEach(({slot,blok},d)=>{if(Math.random()<.5)return;acak(blok).flat().forEach((v,x)=>c[slot[x]][d+1]=v)});const m=bentrok(c,lain,guru).length;if(m<n){n=m;baik=c}}return baik}
 /* baris jam: 35 menit, lalu 15 menit, lalu 8 x 35 menit */
 const MAPEL=[...NM,'Kokurikuler','Koding/KA','Literasi','Istirahat','Upacara Bendera','Senam Anak Indo. Hebat','Shalat Dhuha','Pramuka/Paskibra'];
 const jamShift=(rows,mulai)=>{let t=mulai;rows.forEach((r,i)=>r[0]=jam(t)+'-'+jam(t+=i===1?15:35));return rows};
@@ -85,9 +84,9 @@ PG.buatjdw=async()=>{const [a,r]=[await muat(),R||await ringkas()];if(pg!=='buat
   if($('#bko').checked)l.push(['Kokurikuler',Math.max(0,Math.min(l.slice(0,7).filter(x=>x[1]).length,(+$('#bx').value||36)-l.reduce((s,x)=>s+x[1],0)))]);return l};
  const guru=()=>[...document.querySelectorAll('.bgr:checked')].map(x=>x.value);
  const tanda=()=>{const b=bentrok(data,lain,guru());document.querySelectorAll('#bg input').forEach(x=>{const hit=b.some(c=>c.i==x.dataset.i&&c.j==x.dataset.j);x.style.background=hit?'#fecaca':'';x.title=hit?'Jam bentrok':''});
-  $('#bb').innerHTML=b.length?`<div class="card err"><b>⚠️ Jam bentrok (${b.length})</b><br>${b.map(c=>esc(c.n+': '+HR[c.j-1]+' '+data[c.i][0]+' juga di kelas '+c.kl.join(', '))).join('<br>')}</div>`:'';return b.length};
+  $('#bb').innerHTML=b.length?`<div class="card err"><b>⚠️ Jam bentrok (${b.length})</b><br>${b.map(c=>esc(c.n+': '+HR[c.j-1]+' '+data[c.i][0]+' juga di '+c.kl.map(k=>nk(k)).join(', '))).join('<br>')}</div>`:'';return b.length};
  const info=()=>{if(!tk())return $('#bt').textContent='Tingkat kelas tidak dikenali dari namanya.';const l=target(),T=l.reduce((s,x)=>s+x[1],0),
-  beda=l.filter(x=>x[1]).map(([n,w])=>{const c=data.flatMap(r=>r.slice(1,7)).filter(v=>v===n).length;return c===w?'':n+' '+(c<w?'kurang '+(w-c):'lebih '+(c-w))}).filter(Boolean);
+  beda=l.filter(x=>x[1]).map(([n,w])=>{const p=POLA[NM.indexOf(n)],c=data.flatMap(r=>r.slice(1,7)).filter(v=>p?p.test(v||''):v===n).length;return c===w?'':n+' '+(c<w?'kurang '+(w-c):'lebih '+(c-w))}).filter(Boolean);
   $('#bt').innerHTML=`<b>Kelas ${tk()<4?'rendah':'tinggi'} · target ${T} JP per minggu.</b> `+(data.length?beda.length?esc(beda.join(', '))+'.':'✅ Semua sesuai target.':'')+(T>(+$('#bx').value||36)?' ⚠️ Mapel wajib saja sudah melebihi batas.':'');tanda()};
  const gambar=()=>{$('#bg').innerHTML=data.length?`<table style="table-layout:fixed;min-width:1180px"><colgroup><col style="width:150px">${'<col>'.repeat(6)}</colgroup><thead><tr><th>Waktu</th>${HR.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${data.map((row,i)=>`<tr>${[0,1,2,3,4,5,6].map(j=>`<td>${j?pilih(row[j]||'',i,j):`<input data-i="${i}" data-j="0" value="${esc(row[0]||'')}" style="width:100%;padding:8px 6px;font-size:13px">`}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';$('#bs').disabled=!data.some(r=>r.slice(1).some(Boolean));info()};
  const awal=()=>{const[h,m]=($('#bm').value||'06:30').split(':');return h*60+ +m};
