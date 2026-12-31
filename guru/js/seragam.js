@@ -1,7 +1,18 @@
 /* Seragam Senin-Jumat per kelas. Muat PALING AWAL, sebelum skrip jadwal (admin dan guru).
    Disimpan sebagai baris khusus "SERAGAM" bersama jadwal, jadi server tidak perlu diubah. */
 (()=>{
-const PIL=['PUTIH-MERAH','OLAHRAGA','ADAT','BATIK SEKOLAH','MUSLIM','PRAMUKA'],HARI=['Senin','Selasa','Rabu','Kamis','Jumat'];
+const PIL=['Putih-Merah','Seragam Olah Raga','Pakaian Adat','Batik Sekolah','Muslim'],LAMA={'PUTIH-MERAH':0,'OLAHRAGA':1,'ADAT':2,'BATIK SEKOLAH':3,'MUSLIM':4},HARI=['Senin','Selasa','Rabu','Kamis','Jumat'];
+/* gambar seragam (SVG), warnanya mengikuti jenis seragam */
+const BAJU='M11 4h5q4 4 8 0h5l8 7-4 6-4-3v13H11V14l-4 3-4-6z',CLN='M11 28h18l1 11h-8l-2-6-2 6h-8z';
+const svg=isi=>`<svg viewBox="0 0 40 40" style="width:8mm;height:8mm;flex:none">${isi}</svg>`;
+const baju=(w,x='')=>`<path d="${BAJU}" fill="${w}" stroke="#334" stroke-width="1.2"/>${x}`,bawah=w=>`<path d="${CLN}" fill="${w}" stroke="#334" stroke-width="1.2"/>`;
+const GBR=[
+ svg(baju('#fff','<path d="M18 7h4l1 3-2 13-1 2-1-2-2-13z" fill="#d7192a"/>')+bawah('#d7192a')),
+ svg(baju('#1e88e5','<path d="M11 15h18v4H11z" fill="#ffd23f"/>')+bawah('#0d3b66')),
+ svg(baju('#6d1b7b','<path d="M16 4l4 12 4-12M20 16v12" fill="none" stroke="#ffca28" stroke-width="2.5"/>')+bawah('#8d4a1f')+'<path d="M11 28h18" stroke="#ffca28" stroke-width="3"/>'),
+ svg(baju('#8d5524','<g fill="#ffe0a3"><circle cx="15" cy="12" r="2"/><circle cx="25" cy="12" r="2"/><circle cx="20" cy="18" r="2"/><circle cx="15" cy="24" r="2"/><circle cx="25" cy="24" r="2"/></g>')+bawah('#2b2b2b')),
+ svg(baju('#fff','<path d="M20 7v21" stroke="#1b8a5a" stroke-width="3"/><path d="M15 5q5 7 10 0" fill="none" stroke="#1b8a5a" stroke-width="2.5"/>')+bawah('#1b8a5a'))];
+const ikon=v=>GBR[PIL.indexOf(v)]??GBR[LAMA[v]]??'';
 const data={},asli=window.fetch.bind(window);
 const nk=k=>String(k||'').toUpperCase().replace(/KELAS|\s/g,'');
 const e=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -10,18 +21,41 @@ const isian=()=>[...panel().querySelectorAll('select')].map(s=>s.value);
 function gambar(kelas){
   const t=document.getElementById('jt');if(!t)return;
   let p=panel();if(!p){p=document.createElement('div');p.id='srg';t.parentElement.after(p)}
-  p.dataset.k=nk(kelas);const v=data[nk(kelas)]||[];
-  p.innerHTML='<h3>👕 Seragam Senin - Jumat</h3><div style="display:flex;flex-wrap:wrap;gap:8px">'+HARI.map((h,i)=>`<label style="flex:1;min-width:140px">${h}<br><select style="width:100%"><option value=""></option>${[...new Set([...PIL,v[i]].filter(Boolean))].map(o=>`<option ${o===v[i]?'selected':''}>${e(o)}</option>`).join('')}</select></label>`).join('')+'</div>';
-  p.onchange=()=>{data[p.dataset.k]=isian();document.getElementById('js')?.click()}}
+  p.dataset.kls=nk(kelas);const v=(data[nk(kelas)]||[]).map(x=>PIL[LAMA[x]]||x);
+  p.innerHTML='<h3>👕 Seragam Senin - Jumat</h3><div style="display:flex;flex-wrap:wrap;gap:8px">'+HARI.map((h,i)=>`<label style="flex:1;min-width:140px">${h}<br><select style="width:100%"><option value=""></option>${[...new Set([...PIL,v[i]].filter(Boolean))].map(o=>`<option ${o===v[i]?'selected':''}>${e(o)}</option>`).join('')}</select><span style="display:flex;justify-content:center;height:8mm;margin-top:4px">${ikon(v[i])}</span></label>`).join('')+'</div>';
+  p.onchange=x=>{x.target.nextElementSibling.innerHTML=ikon(x.target.value);data[p.dataset.kls]=isian();document.getElementById('js')?.click()}}
+/* jadwal tiap kelas disimpan sementara (5 menit) supaya pindah kelas cepat; hanya di Admin */
+const cache=new Map(),kc=q=>q.token+'|'+q.kelas;let sudah='';
+const jawab=t=>new Response(t,{headers:{'Content-Type':'application/json'}});
+function ambil(a,o,q){
+  let c=cache.get(kc(q));
+  if(!c||Date.now()-c.t>3e5){c={t:Date.now(),p:asli(a,o).then(r=>r.text())};cache.set(kc(q),c);
+    const buang=()=>{if(cache.get(kc(q))===c)cache.delete(kc(q))};
+    c.p.then(t=>{if(!JSON.parse(t).ok)buang()}).catch(buang)}
+  return c.p}
+async function siapkan(a,o,q){
+  if(sudah===q.token)return;sudah=q.token;
+  for(const op of [...(document.getElementById('jk')?.options||[])])
+    await ambil(a,{...o,body:JSON.stringify({...q,kelas:op.value})},{...q,kelas:op.value}).catch(()=>{})}
+async function muatCepat(a,o,q){
+  const jk=document.getElementById('jk');if(!jk||!document.getElementById('jt'))return asli(a,o);
+  const t=document.getElementById('jt'),utama=t&&jk.value===q.kelas;
+  if(utama){t.style.opacity=.35;t.style.pointerEvents='none'}
+  try{const teks=await ambil(a,o,q);siapkan(a,o,q);return jawab(teks)}
+  finally{if(utama){t.style.opacity='';t.style.pointerEvents=''}}}
 window.fetch=async(a,o)=>{
   let q;try{q=JSON.parse(o.body)}catch(_){}
   if(q&&q.act==='j_simpan'){
-    const p=panel(),v=p&&p.dataset.k===nk(q.kelas)?isian():data[nk(q.kelas)];
+    const p=panel(),v=p&&p.dataset.kls===nk(q.kelas)?isian():data[nk(q.kelas)];
     q.baris=(q.baris||[]).filter(r=>r[0]!=='SERAGAM');
     if(v&&v.some(Boolean))q.baris.push(['SERAGAM',...v,'']);
-    return asli(a,{...o,body:JSON.stringify(q)})}
-  const r=await asli(a,o);
-  if(!q||q.act!=='j_muat')return r;
+    const c=cache.get(kc(q));cache.delete(kc(q));
+    const h=await asli(a,{...o,body:JSON.stringify(q)});
+    try{if(c&&(await h.clone().json()).ok){const lama=JSON.parse(await c.p);cache.set(kc(q),{t:Date.now(),p:Promise.resolve(JSON.stringify({...lama,baris:q.baris}))})}}catch(_){}
+    return h}
+  if(q&&q.act==='j_logo')cache.clear();
+  if(!q||q.act!=='j_muat')return asli(a,o);
+  const r=await muatCepat(a,o,q);
   let d;try{d=await r.clone().json()}catch(_){return r}
   if(!d.ok||!Array.isArray(d.baris))return r;
   const s=d.baris.find(x=>x[0]==='SERAGAM'),k=d.kelas||q.kelas;
@@ -33,11 +67,11 @@ window.fetch=async(a,o)=>{
 /* tambahkan baris seragam ke semua hasil cetak, PDF, PNG dan pratinjau */
 function sisip(h){
   const m=/<title>Jadwal (.*?)<\/title>/.exec(h);if(!m||h.includes('class="sg"'))return h;
-  const p=panel(),k=nk(m[1].replace(/&amp;/g,'&')),v=p&&p.dataset.k===k?isian():data[k];
+  const p=panel(),k=nk(m[1].replace(/&amp;/g,'&')),v=p&&p.dataset.kls===k?isian():data[k];
   if(!v||!v.some(Boolean))return h;
-  const n=(h.match(/<tr style="height:/g)||[]).length||1,t=Math.max(4,Math.min(14,Math.floor((96-1.6*(n+1))/n*10)/10));
+  const n=(h.match(/<tr style="height:/g)||[]).length||1,t=Math.max(4,Math.min(14,Math.floor((95-1.6*(n+1))/n*10)/10));
   return h.replace(/<tr style="height:[\d.]+mm">/g,()=>`<tr style="height:${t}mm">`)
-    .replace('</table>',()=>`<tr class="sg" style="height:10mm"><th class="w">👕 Seragam</th>${HARI.map((_,i)=>`<td style="background:#fff;color:#22304a;font-weight:800">${e(v[i]||'-')}</td>`).join('')}<td style="background:#fff;color:#22304a">-</td></tr></table>`)
+    .replace('</table>',()=>`<tr class="sg" style="height:11mm"><th class="w">👕 Seragam</th>${HARI.map((_,i)=>`<td style="background:#fff;color:#22304a;font-weight:800"><div style="display:flex;align-items:center;justify-content:center;gap:1.5mm">${ikon(v[i])}<span>${e(v[i]||'-')}</span></div></td>`).join('')}<td style="background:#fff;color:#22304a">-</td></tr></table>`)
     .replace('</style>',()=>'footer b{margin-top:8mm!important}'+(n>8?'td{font-size:7.5pt!important;line-height:1!important;padding:0 .5mm!important}td i{font-size:9pt!important}header{padding-top:1mm!important;padding-bottom:1mm!important}h1{font-size:19pt!important}':'')+'</style>')}
 const P=HTMLIFrameElement.prototype,d=Object.getOwnPropertyDescriptor(P,'srcdoc');
 Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,set(v){d.set.call(this,sisip(String(v)))}});
