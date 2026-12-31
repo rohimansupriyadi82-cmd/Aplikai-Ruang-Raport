@@ -1,7 +1,7 @@
 /* Seragam Senin-Jumat per kelas. Muat PALING AWAL, sebelum skrip jadwal (admin dan guru).
    Disimpan sebagai baris khusus "SERAGAM" bersama jadwal, jadi server tidak perlu diubah. */
 (()=>{
-const PIL=['PUTIH-MERAH','OLAHRAGA','ADAT','BATIK SEKOLAH','MUSLIM','PRAMUKA'],HARI=['Senin','Selasa','Rabu','Kamis','Jumat'];
+const PIL=['Putih-Merah','Seragam Olah Raga','Pakaian Adat','Batik Sekolah','Muslim'],LAMA={'PUTIH-MERAH':0,'OLAHRAGA':1,'ADAT':2,'BATIK SEKOLAH':3,'MUSLIM':4},HARI=['Senin','Selasa','Rabu','Kamis','Jumat'];
 const data={},asli=window.fetch.bind(window);
 const nk=k=>String(k||'').toUpperCase().replace(/KELAS|\s/g,'');
 const e=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -10,18 +10,41 @@ const isian=()=>[...panel().querySelectorAll('select')].map(s=>s.value);
 function gambar(kelas){
   const t=document.getElementById('jt');if(!t)return;
   let p=panel();if(!p){p=document.createElement('div');p.id='srg';t.parentElement.after(p)}
-  p.dataset.k=nk(kelas);const v=data[nk(kelas)]||[];
+  p.dataset.kls=nk(kelas);const v=(data[nk(kelas)]||[]).map(x=>PIL[LAMA[x]]||x);
   p.innerHTML='<h3>👕 Seragam Senin - Jumat</h3><div style="display:flex;flex-wrap:wrap;gap:8px">'+HARI.map((h,i)=>`<label style="flex:1;min-width:140px">${h}<br><select style="width:100%"><option value=""></option>${[...new Set([...PIL,v[i]].filter(Boolean))].map(o=>`<option ${o===v[i]?'selected':''}>${e(o)}</option>`).join('')}</select></label>`).join('')+'</div>';
-  p.onchange=()=>{data[p.dataset.k]=isian();document.getElementById('js')?.click()}}
+  p.onchange=()=>{data[p.dataset.kls]=isian();document.getElementById('js')?.click()}}
+/* jadwal tiap kelas disimpan sementara (5 menit) supaya pindah kelas cepat; hanya di Admin */
+const cache=new Map(),kc=q=>q.token+'|'+q.kelas;let sudah='';
+const jawab=t=>new Response(t,{headers:{'Content-Type':'application/json'}});
+function ambil(a,o,q){
+  let c=cache.get(kc(q));
+  if(!c||Date.now()-c.t>3e5){c={t:Date.now(),p:asli(a,o).then(r=>r.text())};cache.set(kc(q),c);
+    const buang=()=>{if(cache.get(kc(q))===c)cache.delete(kc(q))};
+    c.p.then(t=>{if(!JSON.parse(t).ok)buang()}).catch(buang)}
+  return c.p}
+async function siapkan(a,o,q){
+  if(sudah===q.token)return;sudah=q.token;
+  for(const op of [...(document.getElementById('jk')?.options||[])])
+    await ambil(a,{...o,body:JSON.stringify({...q,kelas:op.value})},{...q,kelas:op.value}).catch(()=>{})}
+async function muatCepat(a,o,q){
+  const jk=document.getElementById('jk');if(!jk)return asli(a,o);
+  const t=document.getElementById('jt'),utama=t&&jk.value===q.kelas;
+  if(utama){t.style.opacity=.35;t.style.pointerEvents='none'}
+  try{const teks=await ambil(a,o,q);siapkan(a,o,q);return jawab(teks)}
+  finally{if(utama){t.style.opacity='';t.style.pointerEvents=''}}}
 window.fetch=async(a,o)=>{
   let q;try{q=JSON.parse(o.body)}catch(_){}
   if(q&&q.act==='j_simpan'){
-    const p=panel(),v=p&&p.dataset.k===nk(q.kelas)?isian():data[nk(q.kelas)];
+    const p=panel(),v=p&&p.dataset.kls===nk(q.kelas)?isian():data[nk(q.kelas)];
     q.baris=(q.baris||[]).filter(r=>r[0]!=='SERAGAM');
     if(v&&v.some(Boolean))q.baris.push(['SERAGAM',...v,'']);
-    return asli(a,{...o,body:JSON.stringify(q)})}
-  const r=await asli(a,o);
-  if(!q||q.act!=='j_muat')return r;
+    const c=cache.get(kc(q));cache.delete(kc(q));
+    const h=await asli(a,{...o,body:JSON.stringify(q)});
+    try{if(c&&(await h.clone().json()).ok){const lama=JSON.parse(await c.p);cache.set(kc(q),{t:Date.now(),p:Promise.resolve(JSON.stringify({...lama,baris:q.baris}))})}}catch(_){}
+    return h}
+  if(q&&q.act==='j_logo')cache.clear();
+  if(!q||q.act!=='j_muat')return asli(a,o);
+  const r=await muatCepat(a,o,q);
   let d;try{d=await r.clone().json()}catch(_){return r}
   if(!d.ok||!Array.isArray(d.baris))return r;
   const s=d.baris.find(x=>x[0]==='SERAGAM'),k=d.kelas||q.kelas;
@@ -33,7 +56,7 @@ window.fetch=async(a,o)=>{
 /* tambahkan baris seragam ke semua hasil cetak, PDF, PNG dan pratinjau */
 function sisip(h){
   const m=/<title>Jadwal (.*?)<\/title>/.exec(h);if(!m||h.includes('class="sg"'))return h;
-  const p=panel(),k=nk(m[1].replace(/&amp;/g,'&')),v=p&&p.dataset.k===k?isian():data[k];
+  const p=panel(),k=nk(m[1].replace(/&amp;/g,'&')),v=p&&p.dataset.kls===k?isian():data[k];
   if(!v||!v.some(Boolean))return h;
   const n=(h.match(/<tr style="height:/g)||[]).length||1,t=Math.max(4,Math.min(14,Math.floor((96-1.6*(n+1))/n*10)/10));
   return h.replace(/<tr style="height:[\d.]+mm">/g,()=>`<tr style="height:${t}mm">`)
