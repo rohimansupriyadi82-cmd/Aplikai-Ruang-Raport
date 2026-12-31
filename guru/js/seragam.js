@@ -94,15 +94,16 @@ document.addEventListener('click',ev=>{
     el.value=i<7||terisi?f(m)+'-'+f(m+35):'';el.dispatchEvent(new Event('input',{bubbles:true}))})},true);
 /* Jam berbeda per hari: disimpan sebagai baris "JAM:nomor" (kotak biru di tiap hari) */
 const jam={},HR=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const pagi=i=>{const f=x=>String(x/60|0).padStart(2,'0')+'.'+String(x%60).padStart(2,'0');let n=390,a=n;for(let k=0;k<=i;k++){a=n;n+=k===1?15:35}return f(a)+'-'+f(n)};
 const barisTabel=()=>[...document.querySelectorAll('#jt tr')].filter(tr=>tr.querySelector('[data-j]'));
 const terisi=tr=>[...tr.querySelectorAll('[data-j]')].some(c=>c.value);
-const jamLayar=()=>{const o=[];barisTabel().filter(terisi).forEach((tr,k)=>o[k]=HR.map((_,c)=>tr.querySelector(`.jh[data-c="${c}"]`)?.value.trim()||''));return o};
+const jamLayar=()=>{const o=[];barisTabel().filter(terisi).forEach((tr,k)=>o[k]=HR.map((_,c)=>{const v=tr.querySelector(`.jh[data-c="${c}"]`)?.value.trim()||'';return c===5&&v===pagi(k)?'':v}));return o};
 const simpanNanti=()=>{const k=panel()?.dataset.kls;if(k)jam[k]=jamLayar();document.getElementById('js')?.click()};
 function kotakJam(){
   const k=panel()?.dataset.kls;if(!k)return;
-  barisTabel().forEach((tr,i)=>{for(let c=0;c<6;c++){
+  barisTabel().forEach((tr,i)=>{for(let c=4;c<6;c++){
     const td=tr.querySelector(`[data-j="${c+1}"]`)?.parentElement;if(!td||td.querySelector('.jh'))continue;
-    const x=document.createElement('input');x.className='jh';x.dataset.c=c;x.placeholder='jam '+HR[c];x.value=jam[k]?.[i]?.[c]||'';
+    const x=document.createElement('input');x.className='jh';x.dataset.c=c;x.placeholder='jam '+HR[c];x.value=jam[k]?.[i]?.[c]||(c===5?pagi(i):'');
     x.style.cssText='width:100%;min-width:150px;margin-bottom:4px;background:#d6f0ff;border:1px solid #00a2e8;font-weight:700;text-align:center';
     x.oninput=ev=>ev.stopPropagation();x.onchange=simpanNanti;td.prepend(x)}})}
 function alatJam(){
@@ -111,7 +112,7 @@ function alatJam(){
   t.querySelectorAll('.jh').forEach(x=>x.remove());kotakJam();
   if(document.getElementById('ajm'))return;
   const d=document.createElement('p');d.id='ajm';
-  d.innerHTML=`<b style="color:#0077b6">🕒 Jam khusus per hari</b> <select>${HR.map((h,i)=>`<option value="${i}">${h}</option>`).join('')}</select> mulai <input value="13.00" size="5"> <button type="button" class="gh">Isi jam</button> <button type="button" class="gh">Hapus</button><br><small>Kotak biru kosong berarti mengikuti kolom Waktu.</small>`;
+  d.innerHTML=`<b style="color:#0077b6">🕒 Jam khusus per hari</b> <select><option value="4">Jumat</option><option value="5">Sabtu</option></select> mulai <input value="13.00" size="5"> <button type="button" class="gh">Isi jam</button> <button type="button" class="gh">Hapus</button><br><small>Senin-Kamis mengikuti kolom Waktu. Jumat kosong juga mengikuti Waktu. Sabtu otomatis jam pagi.</small>`;
   t.parentElement.before(d);
   const [isi,hapus]=d.querySelectorAll('button'),f=x=>String(x/60|0).padStart(2,'0')+'.'+String(x%60).padStart(2,'0');
   const kolom=()=>barisTabel().map(tr=>[tr,tr.querySelector(`.jh[data-c="${d.querySelector('select').value}"]`)]);
@@ -122,19 +123,22 @@ function alatJam(){
 function kolomJam(h){
   const m=/<title>Jadwal (.*?)<\/title>/.exec(h);if(!m||h.includes('class="wj"'))return h;
   const k=nk(m[1].replace(/&amp;/g,'&')),J=panel()?.dataset.kls===k?jamLayar():jam[k]||[];
-  if(!J.some(x=>x&&x.some(Boolean)))return h;
   const doc=new DOMParser().parseFromString(h,'text/html'),[kepala,...isi]=doc.querySelectorAll('table tr'),sg=isi.filter(tr=>tr.classList.contains('sg')),rows=isi.filter(tr=>!sg.includes(tr));
   rows.forEach(tr=>{const td=tr.cells[1];if(td&&td.colSpan===6){td.colSpan=1;for(let i=0;i<5;i++)tr.append(td.cloneNode(true))}});
-  const efektif=c=>rows.map((tr,i)=>J[i]?.[c]||tr.cells[0].textContent.trim()),hari=[...kepala.cells].slice(1),sel=rows.map(tr=>[...tr.cells].slice(1)),sgSel=sg.map(tr=>[...tr.cells].slice(1));
-  let kiri=rows.map(tr=>tr.cells[0].textContent.trim()).join(),ada=0;
-  for(let c=0;c<6;c++){const w=efektif(c);if(w.join()===kiri)continue;kiri=w.join();ada++;
+  const hari=[...kepala.cells].slice(1),sel=rows.map(tr=>[...tr.cells].slice(1)),sgSel=sg.map(tr=>[...tr.cells].slice(1)),utamaW=rows.map(tr=>tr.cells[0].textContent.trim());
+  const efektif=c=>{if(c<4||(c===4&&!J.some(x=>x?.[4])))return utamaW;
+    return rows.map((tr,i)=>/[a-z]/i.test(sel[i][c]?.textContent||'')?J[i]?.[c]||(c===5?pagi(i):utamaW[i]):'')};
+  let kiri=utamaW.join(),ada=0;
+  for(let c=0;c<6;c++){const w=efektif(c);
+    if(c===5&&!w.some(Boolean))continue;
+    if(w.join()===kiri)continue;kiri=w.join();ada++;
     const baru=(tag,teks)=>{const x=doc.createElement(tag);x.className='wj';x.textContent=teks;return x};
     hari[c].before(baru('th','Waktu'));rows.forEach((tr,i)=>sel[i][c].before(baru('td',w[i])));sgSel.forEach(x=>x[c].before(baru('td','')))}
   if(!ada)return h;
   doc.querySelector('colgroup')?.remove();
   const gaya=doc.createElement('style');gaya.textContent=`html body table tr .wj{width:23mm;background:#00b0f0!important;color:#000!important;font-size:9.5pt!important;font-weight:800;padding:0!important;white-space:nowrap}html body table tr th.w{width:23mm;font-size:9.5pt}html body table tr td{font-size:9.5pt!important}html body table tr td i{font-size:10pt!important}`;
   doc.body.append(gaya);
-  return '<!doctype html>'+doc.documentElement.outerHTML}
+  return (/^\s*<!doctype/i.test(h)?'<!doctype html>':'')+doc.documentElement.outerHTML}
 /* nama wali kelas yang diketik sendiri mengganti nama otomatis */
 function isiTtd(h){
   const m=/<title>Jadwal (.*?)<\/title>/.exec(h);if(!m)return h;
@@ -157,14 +161,14 @@ function besar(h){
 @media print{html body{width:310mm!important;height:194mm!important;padding:0!important}}
 ${B}.bdr{flex:none}${B}header{flex:none;padding-top:2mm;padding-bottom:2mm}${B}h1{font-size:28pt}${B}header p{font-size:13pt;line-height:1.3}${B}.k{font-size:22pt}
 ${B}table{flex:1 1 0;min-height:0;height:100%;border-spacing:1.2mm;margin:1mm 0}
-${B}table tr th{font-size:17pt;padding:.5mm}${B}table tr th em{display:none}${B}table tr th.w{font-size:12.5pt}
+${B}table tr:first-child{height:10mm}${B}table tr.sg{height:12mm}${B}table tr th{font-size:17pt;padding:.5mm}${B}table tr th em{display:none}${B}table tr th.w{font-size:12.5pt}
 ${B}table tr td{font-size:${f}pt!important;line-height:1.05;padding:0 1mm!important}
 ${B}table tr td i{font-size:${f+3}pt!important}${B}table tr td.ist{font-size:${f+1}pt!important}
 ${B}footer{flex:none;font-size:12pt;margin:0;line-height:1.25}${B}footer b{margin-top:10mm!important}
 ${B}header{padding-top:1mm;padding-bottom:1mm}${B}h1{line-height:1.15;margin:0}${B}header p{line-height:1.2;margin:0}
 ${B}table tr td{line-height:1}${B}table tr td div{line-height:1}${B}table tr td i{line-height:1;vertical-align:middle}
 ${B}table tr th{line-height:1.15}${B}footer{line-height:1.15}`+(n>8&&n<=10?`${B}h1{font-size:23pt}${B}header p{font-size:11.5pt}${B}table tr th{font-size:15pt}${B}table tr td svg{width:8mm!important;height:8mm!important}${B}footer{font-size:11pt}${B}footer b{margin-top:8mm!important}`:'')+(n>10?`${B}table tr td{padding:0 .5mm!important;border-bottom-width:.8mm}${B}table tr td i{font-size:${f+1}pt!important;line-height:1}${B}table tr th{font-size:13pt;padding:0}${B}table tr th.w{font-size:9.5pt}${B}h1{font-size:22pt}${B}footer{font-size:10pt}${B}footer b{margin-top:8mm!important}`:'');
-  return h.replace(/<tr style="height:[\d.]+mm">/g,'<tr style="height:6mm">').replace(/Pramuka\/Paskibra/g,'Pramuka/<wbr>Paskibra').replace('</style>',()=>'</style><style id="besar">'+css+'</style>')}
+  return h.replace(/<tr style="height:[\d.]+mm">/g,'<tr>').replace(/Pramuka\/Paskibra/g,'Pramuka/<wbr>Paskibra').replace('</style>',()=>'</style><style id="besar">'+css+'</style>')}
 const P=HTMLIFrameElement.prototype,d=Object.getOwnPropertyDescriptor(P,'srcdoc');
 Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,set(v){d.set.call(this,besar(kolomJam(sisip(isiTtd(String(v))))))}});
 })();
