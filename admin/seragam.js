@@ -114,7 +114,7 @@ const pagi=i=>{const f=x=>String(x/60|0).padStart(2,'0')+'.'+String(x%60).padSta
 const barisTabel=()=>[...document.querySelectorAll('#jt tr')].filter(tr=>tr.querySelector('[data-j]'));
 const terisi=tr=>[...tr.querySelectorAll('[data-j]')].some(c=>c.value);
 const jamLayar=()=>{const o=[];barisTabel().filter(terisi).forEach((tr,k)=>o[k]=HR.map((_,c)=>{const v=tr.querySelector(`.jh[data-c="${c}"]`)?.value.trim()||'';return c===5&&v===pagi(k)?'':v}));return o};
-setInterval(()=>{if(document.getElementById('jt')?.rows.length)kotakJam()},500);
+setInterval(()=>{if(document.getElementById('jt')?.rows.length){kotakJam();alatCepat()}},500);
 const simpanNanti=()=>{const k=panel()?.dataset.kls;if(k)jam[k]=jamLayar();document.getElementById('js')?.click()};
 /* jam siang = jam pertama mulai pukul 11 ke atas */
 const siang=w=>parseInt(w)>=11;
@@ -192,6 +192,34 @@ ${B}header{padding-top:1mm;padding-bottom:1mm}${B}h1{line-height:1.15;margin:0}$
 ${B}table tr td{line-height:1}${B}table tr td div{line-height:1}${B}table tr td i{line-height:1;vertical-align:middle}
 ${B}table tr th{line-height:1.15}${B}footer{line-height:1.15}`+(n>8&&n<=10?`${B}h1{font-size:23pt}${B}header p{font-size:11.5pt}${B}table tr th{font-size:15pt}${B}table tr td svg{width:8mm!important;height:8mm!important}${B}footer{font-size:11pt}${B}footer b{margin-top:8mm!important}`:'')+(n>10?`${B}table tr td{padding:0 .5mm!important;border-bottom-width:.8mm}${B}table tr td i{font-size:${f+1}pt!important;line-height:1}${B}table tr th{font-size:13pt;padding:0}${B}table tr th.w{font-size:9.5pt}${B}h1{font-size:22pt}${B}footer{font-size:10pt}${B}footer b{margin-top:8mm!important}`:'');
   return h.replace(/<tr style="height:[\d.]+mm">/g,'<tr>').replace(/Pramuka\/Paskibra/g,'Pramuka/<wbr>Paskibra').replace('</style>',()=>'</style><style id="besar">'+css+'</style>')}
+/* cetak: mapel sama berurutan dalam satu hari digabung jadi satu kotak tinggi */
+function gabung(h){
+  if(!h.includes('<title>Jadwal ')||h.includes('data-gb'))return h;
+  const doc=new DOMParser().parseFromString(h,'text/html'),grid=[];
+  doc.querySelectorAll('table tr').forEach(tr=>{let k=0;const g={};[...tr.cells].forEach(c=>{if(c.classList.contains('wj'))return;c.classList.add('c'+(k+1));if(!tr.classList.contains('sg')&&c.tagName==='TD'&&k>0)g[k]=c;k+=c.colSpan});grid.push(g)});
+  for(let k=1;k<=6;k++){let atas=null;for(const g of grid){const c=g[k];
+    if(c&&atas&&c.colSpan===atas.colSpan&&/[a-z]/i.test(c.textContent)&&c.textContent.trim()===atas.textContent.trim()){atas.rowSpan++;c.remove()}else atas=c||null}}
+  doc.querySelectorAll('style').forEach(x=>x.textContent=x.textContent.replace(/(th|td):nth-child\((\d+)\)/g,'$1.c$2'));
+  doc.body.dataset.gb=1;
+  return (/^\s*<!doctype/i.test(h)?'<!doctype html>':'')+doc.documentElement.outerHTML}
+/* Isi Cepat: isian manual di tabel tetap bisa dipakai */
+function alatCepat(){
+  const t=document.getElementById('jt'),sel=t?.querySelector('select[data-j="1"]');if(!sel||document.getElementById('cpt'))return;
+  const d=document.createElement('div');d.id='cpt';d.style.cssText='border:2px solid #0a7f6e;border-radius:12px;padding:10px 14px;margin:10px 0';
+  d.innerHTML=`<b>⚡ Isi Cepat</b><p>Mapel <select>${sel.innerHTML}</select> mulai jam ke <input type="number" min="1" max="15" value="1" style="width:70px"> sebanyak <input type="number" min="1" max="15" value="1" style="width:70px"> jam</p><p>${HR.map((h,i)=>`<label style="margin-right:12px"><input type="checkbox" value="${i+1}"> ${h}</label>`).join('')}<label><input type="checkbox" data-semua> <b>Semua hari</b></label></p><button type="button" class="pr">Isi sekarang</button> <button type="button" class="gh">Kosongkan</button>`;
+  t.parentElement.before(d);
+  const hari=[...d.querySelectorAll('[type=checkbox][value]:not([data-semua])')].filter(c=>c.value!=='on'),[mulai,banyak]=d.querySelectorAll('[type=number]');
+  d.querySelector('[data-semua]').onchange=e=>hari.forEach(c=>c.checked=e.target.checked);
+  const jalankan=isi=>{
+    const v=isi?d.querySelector('select').value:'',h=hari.filter(c=>c.checked).map(c=>c.value),a=+mulai.value-1,n=+banyak.value;
+    if(isi&&!v)return alert('Pilih mapelnya dulu.');if(!h.length)return alert('Centang minimal satu hari.');if(!(a>=0&&n>=1&&a+n<=15))return alert('Periksa jam ke dan jumlah jam.');
+    const sel=(i,j)=>t.querySelector(`[data-i="${i}"][data-j="${j}"]`);
+    while(!sel(a+n-1,1)&&barisTabel().length<15)document.getElementById('jb').click();
+    const kena=[];for(let i=a;i<a+n;i++)for(const j of h){const x=sel(i,j);if(x)kena.push(x)}
+    if(kena.some(x=>x.value&&x.value!==v)&&!confirm(isi?'Ada kotak yang sudah terisi. Ganti?':'Kosongkan kotak terpilih?'))return;
+    kena.forEach(x=>{x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}));x.dispatchEvent(new Event('change',{bubbles:true}))});
+    document.getElementById('js')?.click()};
+  const [ok,kosong]=d.querySelectorAll('button');ok.onclick=()=>jalankan(true);kosong.onclick=()=>jalankan(false)}
 const P=HTMLIFrameElement.prototype,d=Object.getOwnPropertyDescriptor(P,'srcdoc');
-Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,set(v){d.set.call(this,besar(kolomJam(sisip(isiTtd(String(v))))))}});
+Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,set(v){d.set.call(this,besar(gabung(kolomJam(sisip(isiTtd(String(v)))))))}});
 })();
