@@ -106,7 +106,7 @@ Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,se
 
 /* Jadwal Pelajaran: mapel dipilih dari daftar, simpan otomatis, jam pagi/siang, salin kelas */
 (()=>{
-const MAPEL=['Pendidikan Agama Islam','Pendidikan Pancasila','Bahasa Indonesia','Matematika','Ilmu Pengetahuan Alam dan Sosial (IPAS)','PJOK','Seni Musik','Seni Rupa','Seni Teater','Seni Tari','Bahasa Sunda','Bahasa Inggris'],
+const MAPEL=['Pendidikan Agama Islam','Pendidikan Pancasila','Bahasa Indonesia','Matematika','IPAS','PJOK','Seni Musik','Seni Rupa','Seni Teater','Seni Tari','Bahasa Sunda','Bahasa Inggris'],
  GIAT=['Istirahat','Upacara Bendera','Pembiasaan','Literasi','Kokurikuler','Senam Anak Indo. Hebat','Shalat Dhuha','Pramuka/Paskibra','LITNUM'];
 const opsi=a=>a.map(v=>`<option>${esc(v)}</option>`).join('');
 const isiSumber=()=>{const a=$('#jsl'),b=$('#jk');if(a&&b&&a.options.length!==b.options.length)a.innerHTML=b.innerHTML};

@@ -61,7 +61,7 @@ window.fetch=async(a,o)=>{
   if(!d.ok||!Array.isArray(d.baris))return r;
   const s=d.baris.find(x=>x[0]==='SERAGAM'),k=d.kelas||q.kelas;
   data[nk(k)]=s?s.slice(1,6):[];
-  d.baris=d.baris.filter(x=>x[0]!=='SERAGAM');
+  d.baris=d.baris.filter(x=>x[0]!=='SERAGAM').map(x=>x.map(v=>/^ilmu pengetahuan alam/i.test(v)?'IPAS':v));
   const jk=document.getElementById('jk');
   if(jk&&nk(jk.value)===nk(q.kelas))gambar(q.kelas);
   return new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json'}})};
