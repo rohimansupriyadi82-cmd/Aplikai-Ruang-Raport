@@ -80,8 +80,24 @@ async function simpan(a,o,q){
   const cek=await muatInduk(a,o,induk,true);
   if(!cek.ok||cek.baris.length!==semua.length)return jawab({ok:false,msg:'Sebagian jadwal tidak tersimpan di server. Jangan tutup halaman, hubungi pembuat aplikasi.',error:'Sebagian jadwal tidak tersimpan di server.'});
   data[k]=sr;wali[k]=w;jam[k]=J;return jawab(res)}
+/* daftar kelas diingat supaya langsung muncul saat menu Jadwal dibuka lagi */
+let daftar=null;try{daftar=JSON.parse(localStorage.getItem('rr_kelas'))}catch(_){}
+const ingat=r=>{r.clone().json().then(d=>{if(!d.ok||!d.kelas?.length)return;daftar={ok:true,kelas:d.kelas.map(k=>({kelas:k.kelas}))};try{localStorage.setItem('rr_kelas',JSON.stringify(daftar))}catch(_){}}).catch(()=>{});return r};
+/* keterangan selama menunggu server */
+let mulai=0;setInterval(()=>{
+  const t=document.getElementById('jt'),jk=document.getElementById('jk');let n=document.getElementById('sts');
+  if(!t||!jk||t.rows.length){mulai=0;n?.remove();return}
+  mulai=mulai||Date.now();const lama=Date.now()-mulai>20000;
+  if(!n){n=document.createElement('p');n.id='sts';n.style.cssText='font-weight:700;color:#0a6b5d';t.parentElement.before(n)}
+  const teks=(jk.options.length?'⏳ Memuat jadwal dari server…':'⏳ Memuat daftar kelas dari server…')+(lama?' Server lambat atau tidak menjawab.':'');
+  if(n.dataset.t===teks)return;n.dataset.t=teks;n.textContent=teks+' ';
+  if(lama){const b=document.createElement('button');b.type='button';b.textContent='🔄 Coba lagi';b.onclick=()=>{mulai=0;cache.clear();go('jadwal')};n.append(b)}},400);
 window.fetch=(a,o)=>{
   let q;try{q=JSON.parse(o.body)}catch(_){}
+  if(q&&q.act==='a_ringkas'){
+    const jk=document.getElementById('jk');
+    if(jk&&!jk.options.length&&daftar){asli(a,o).then(ingat).catch(()=>{});return Promise.resolve(jawab(daftar))}
+    return asli(a,o).then(ingat)}
   if(q&&q.act==='j_simpan'){const h=antre.then(()=>simpan(a,o,q));antre=h.catch(()=>{});return h}
   if(q&&q.act==='j_logo')cache.clear();
   return q&&q.act==='j_muat'?muat(a,o,q):asli(a,o)};
