@@ -59,15 +59,17 @@ async function muat(a,o,q){
     let rows=d.baris.filter(x=>tag(x)===h).map(x=>h?[x[0].slice(3),...x.slice(1)]:x);
     const s=rows.find(x=>x[0]==='SERAGAM'),w=rows.find(x=>x[0]==='WALI');
     if(v){d.kelas=nama;if(d.ttd)delete d.ttd.wali;delete d.wali}
-    const k=nk(d.kelas||nama);data[k]=s?s.slice(1,6):[];wali[k]=w?[w[1],w[2]]:['',''];
-    d.baris=rows.filter(x=>x!==s&&x!==w).map(x=>x.map(c=>/^ilmu pengetahuan alam/i.test(c)?'IPAS':c));
-    if(utama)gambar(nama);
+    const k=nk(d.kelas||nama);data[k]=s?s.slice(1,6):[];jam[k]=[];rows.forEach(x=>{if(/^JAM:/.test(x[0]))jam[k][x[0].slice(4)]=x.slice(1,7)});wali[k]=w?[w[1],w[2]]:['',''];
+    d.baris=rows.filter(x=>x!==s&&x!==w&&!/^JAM:/.test(x[0])).map(x=>x.map(c=>/^ilmu pengetahuan alam/i.test(c)?'IPAS':c));
+    if(utama){gambar(nama);setTimeout(alatJam)}
     return jawab(d)}
   finally{if(utama){t.style.opacity='';t.style.pointerEvents=''}}}
 async function simpan(a,o,q){
   const v=virt[q.kelas],h=v?v.h:'',k=nk(q.kelas),p=panel(),aktif=p&&p.dataset.kls===k;
   const sr=aktif?isian():data[k]||[],w=aktif?isiWali():wali[k]||['',''];
-  const blok=(q.baris||[]).filter(x=>x[0]!=='SERAGAM'&&x[0]!=='WALI');
+  const J=aktif?jamLayar():jam[k]||[];
+  const blok=(q.baris||[]).filter(x=>x[0]!=='SERAGAM'&&x[0]!=='WALI'&&!/^JAM:/.test(x[0]));
+  J.forEach((x,i)=>{if(x&&x.some(Boolean))blok.push(['JAM:'+i,...x])});
   if(sr.some(Boolean))blok.push(['SERAGAM',...sr,'']);
   if(w.some(Boolean))blok.push(['WALI',...w,'','','','']);
   const induk={...q,kelas:v?v.induk:q.kelas},lama=await muatInduk(a,o,induk,true);
@@ -77,7 +79,7 @@ async function simpan(a,o,q){
   if(!res.ok)return jawab(res);
   const cek=await muatInduk(a,o,induk,true);
   if(!cek.ok||cek.baris.length!==semua.length)return jawab({ok:false,msg:'Sebagian jadwal tidak tersimpan di server. Jangan tutup halaman, hubungi pembuat aplikasi.',error:'Sebagian jadwal tidak tersimpan di server.'});
-  data[k]=sr;wali[k]=w;return jawab(res)}
+  data[k]=sr;wali[k]=w;jam[k]=J;return jawab(res)}
 window.fetch=(a,o)=>{
   let q;try{q=JSON.parse(o.body)}catch(_){}
   if(q&&q.act==='j_simpan'){const h=antre.then(()=>simpan(a,o,q));antre=h.catch(()=>{});return h}
@@ -90,6 +92,49 @@ document.addEventListener('click',ev=>{
   document.querySelectorAll('#jt [data-j="0"]').forEach((el,i)=>{
     const terisi=[...el.closest('tr').querySelectorAll('[data-j]')].some(c=>c!==el&&c.value),m=780+35*i;
     el.value=i<7||terisi?f(m)+'-'+f(m+35):'';el.dispatchEvent(new Event('input',{bubbles:true}))})},true);
+/* Jam berbeda per hari: disimpan sebagai baris "JAM:nomor" (kotak biru di tiap hari) */
+const jam={},HR=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const barisTabel=()=>[...document.querySelectorAll('#jt tr')].filter(tr=>tr.querySelector('[data-j]'));
+const terisi=tr=>[...tr.querySelectorAll('[data-j]')].some(c=>c.value);
+const jamLayar=()=>{const o=[];barisTabel().filter(terisi).forEach((tr,k)=>o[k]=HR.map((_,c)=>tr.querySelector(`.jh[data-c="${c}"]`)?.value.trim()||''));return o};
+const simpanNanti=()=>{const k=panel()?.dataset.kls;if(k)jam[k]=jamLayar();document.getElementById('js')?.click()};
+function kotakJam(){
+  const k=panel()?.dataset.kls;if(!k)return;
+  barisTabel().forEach((tr,i)=>{for(let c=0;c<6;c++){
+    const td=tr.querySelector(`[data-j="${c+1}"]`)?.parentElement;if(!td||td.querySelector('.jh'))continue;
+    const x=document.createElement('input');x.className='jh';x.dataset.c=c;x.placeholder='jam '+HR[c];x.value=jam[k]?.[i]?.[c]||'';
+    x.style.cssText='width:100%;min-width:150px;margin-bottom:4px;background:#d6f0ff;border:1px solid #00a2e8;font-weight:700;text-align:center';
+    x.oninput=ev=>ev.stopPropagation();x.onchange=simpanNanti;td.prepend(x)}})}
+function alatJam(){
+  const t=document.getElementById('jt');if(!t)return;
+  if(!t.dataset.jam){t.dataset.jam=1;new MutationObserver(()=>kotakJam()).observe(t,{childList:true,subtree:true})}
+  t.querySelectorAll('.jh').forEach(x=>x.remove());kotakJam();
+  if(document.getElementById('ajm'))return;
+  const d=document.createElement('p');d.id='ajm';
+  d.innerHTML=`<b style="color:#0077b6">🕒 Jam khusus per hari</b> <select>${HR.map((h,i)=>`<option value="${i}">${h}</option>`).join('')}</select> mulai <input value="13.00" size="5"> <button type="button" class="gh">Isi jam</button> <button type="button" class="gh">Hapus</button><br><small>Kotak biru kosong berarti mengikuti kolom Waktu.</small>`;
+  t.parentElement.before(d);
+  const [isi,hapus]=d.querySelectorAll('button'),f=x=>String(x/60|0).padStart(2,'0')+'.'+String(x%60).padStart(2,'0');
+  const kolom=()=>barisTabel().map(tr=>[tr,tr.querySelector(`.jh[data-c="${d.querySelector('select').value}"]`)]);
+  isi.onclick=()=>{const m=/^(\d{1,2})[.:](\d\d)$/.exec(d.querySelector('input').value.trim());if(!m)return alert('Tulis jam mulai seperti 13.00');
+    let n=+m[1]*60+ +m[2];kolom().forEach(([tr,x])=>{if(x)x.value=terisi(tr)?f(n)+'-'+f(n+=35):''});simpanNanti()};
+  hapus.onclick=()=>{kolom().forEach(([,x])=>{if(x)x.value=''});simpanNanti()}}
+/* cetak: tambah kolom Waktu biru di depan hari yang jamnya berbeda dari hari di kirinya */
+function kolomJam(h){
+  const m=/<title>Jadwal (.*?)<\/title>/.exec(h);if(!m||h.includes('class="wj"'))return h;
+  const k=nk(m[1].replace(/&amp;/g,'&')),J=panel()?.dataset.kls===k?jamLayar():jam[k]||[];
+  if(!J.some(x=>x&&x.some(Boolean)))return h;
+  const doc=new DOMParser().parseFromString(h,'text/html'),[kepala,...isi]=doc.querySelectorAll('table tr'),sg=isi.filter(tr=>tr.classList.contains('sg')),rows=isi.filter(tr=>!sg.includes(tr));
+  rows.forEach(tr=>{const td=tr.cells[1];if(td&&td.colSpan===6){td.colSpan=1;for(let i=0;i<5;i++)tr.append(td.cloneNode(true))}});
+  const efektif=c=>rows.map((tr,i)=>J[i]?.[c]||tr.cells[0].textContent.trim()),hari=[...kepala.cells].slice(1),sel=rows.map(tr=>[...tr.cells].slice(1)),sgSel=sg.map(tr=>[...tr.cells].slice(1));
+  let kiri=rows.map(tr=>tr.cells[0].textContent.trim()).join(),ada=0;
+  for(let c=0;c<6;c++){const w=efektif(c);if(w.join()===kiri)continue;kiri=w.join();ada++;
+    const baru=(tag,teks)=>{const x=doc.createElement(tag);x.className='wj';x.textContent=teks;return x};
+    hari[c].before(baru('th','Waktu'));rows.forEach((tr,i)=>sel[i][c].before(baru('td',w[i])));sgSel.forEach(x=>x[c].before(baru('td','')))}
+  if(!ada)return h;
+  doc.querySelector('colgroup')?.remove();
+  const gaya=doc.createElement('style');gaya.textContent=`html body table tr .wj{width:23mm;background:#00b0f0!important;color:#000!important;font-size:9.5pt!important;font-weight:800;padding:0!important;white-space:nowrap}html body table tr th.w{width:23mm;font-size:9.5pt}html body table tr td{font-size:9.5pt!important}html body table tr td i{font-size:10pt!important}`;
+  doc.body.append(gaya);
+  return '<!doctype html>'+doc.documentElement.outerHTML}
 /* nama wali kelas yang diketik sendiri mengganti nama otomatis */
 function isiTtd(h){
   const m=/<title>Jadwal (.*?)<\/title>/.exec(h);if(!m)return h;
@@ -121,5 +166,5 @@ ${B}table tr td{line-height:1}${B}table tr td div{line-height:1}${B}table tr td 
 ${B}table tr th{line-height:1.15}${B}footer{line-height:1.15}`+(n>8&&n<=10?`${B}h1{font-size:23pt}${B}header p{font-size:11.5pt}${B}table tr th{font-size:15pt}${B}table tr td svg{width:8mm!important;height:8mm!important}${B}footer{font-size:11pt}${B}footer b{margin-top:8mm!important}`:'')+(n>10?`${B}table tr td{padding:0 .5mm!important;border-bottom-width:.8mm}${B}table tr td i{font-size:${f+1}pt!important;line-height:1}${B}table tr th{font-size:13pt;padding:0}${B}table tr th.w{font-size:9.5pt}${B}h1{font-size:22pt}${B}footer{font-size:10pt}${B}footer b{margin-top:8mm!important}`:'');
   return h.replace(/<tr style="height:[\d.]+mm">/g,'<tr style="height:6mm">').replace(/Pramuka\/Paskibra/g,'Pramuka/<wbr>Paskibra').replace('</style>',()=>'</style><style id="besar">'+css+'</style>')}
 const P=HTMLIFrameElement.prototype,d=Object.getOwnPropertyDescriptor(P,'srcdoc');
-Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,set(v){d.set.call(this,besar(sisip(isiTtd(String(v)))))}});
+Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,set(v){d.set.call(this,besar(kolomJam(sisip(isiTtd(String(v))))))}});
 })();
