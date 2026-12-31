@@ -19,52 +19,75 @@ const nk=k=>String(k||'').toUpperCase().replace(/KELAS|\s/g,'');
 const e=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const panel=()=>document.getElementById('srg');
 const isian=()=>[...panel().querySelectorAll('select')].map(s=>s.value);
+const isiWali=()=>[...panel().querySelectorAll('input')].map(s=>s.value.trim());
 function gambar(kelas){
   const t=document.getElementById('jt');if(!t)return;
   let p=panel();if(!p){p=document.createElement('div');p.id='srg';t.parentElement.after(p)}
   p.dataset.kls=nk(kelas);const v=(data[nk(kelas)]||[]).map(x=>PIL[LAMA[x]]||x);
-  p.innerHTML='<h3>👕 Seragam Senin - Jumat</h3><div style="display:flex;flex-wrap:wrap;gap:8px">'+HARI.map((h,i)=>`<label style="flex:1;min-width:140px">${h}<br><select style="width:100%"><option value=""></option>${[...new Set([...PIL,v[i]].filter(Boolean))].map(o=>`<option ${o===v[i]?'selected':''}>${e(o)}</option>`).join('')}</select><span style="display:flex;justify-content:center;height:10mm;margin-top:4px">${ikon(v[i])}</span></label>`).join('')+'</div>';
-  p.onchange=x=>{x.target.nextElementSibling.innerHTML=ikon(x.target.value);data[p.dataset.kls]=isian();document.getElementById('js')?.click()}}
-/* jadwal tiap kelas disimpan sementara (5 menit) supaya pindah kelas cepat; hanya di Admin */
-const cache=new Map(),kc=q=>q.token+'|'+q.kelas;let sudah='';
-const jawab=t=>new Response(t,{headers:{'Content-Type':'application/json'}});
-function ambil(a,o,q){
-  let c=cache.get(kc(q));
-  if(!c||Date.now()-c.t>3e5){c={t:Date.now(),p:asli(a,o).then(r=>r.text())};cache.set(kc(q),c);
-    const buang=()=>{if(cache.get(kc(q))===c)cache.delete(kc(q))};
-    c.p.then(t=>{if(!JSON.parse(t).ok)buang()}).catch(buang)}
-  return c.p}
+  p.innerHTML='<h3>👕 Seragam Senin - Jumat</h3><div style="display:flex;flex-wrap:wrap;gap:8px">'+HARI.map((h,i)=>`<label style="flex:1;min-width:140px">${h}<br><select style="width:100%"><option value=""></option>${[...new Set([...PIL,v[i]].filter(Boolean))].map(o=>`<option ${o===v[i]?'selected':''}>${e(o)}</option>`).join('')}</select><span style="display:flex;justify-content:center;height:10mm;margin-top:4px">${ikon(v[i])}</span></label>`).join('')+'</div>'+
+    `<h3>✍️ Wali Kelas (isi manual)</h3><p style="display:flex;flex-wrap:wrap;gap:8px">${['Nama wali kelas dan gelar','NIP (boleh kosong)'].map((l,i)=>`<input placeholder="${l}" aria-label="${l}" value="${e((wali[nk(kelas)]||[])[i])}" style="flex:1;min-width:220px">`).join('')}</p>`;
+  p.onchange=x=>{if(x.target.tagName==='SELECT')x.target.nextElementSibling.innerHTML=ikon(x.target.value);data[p.dataset.kls]=isian();wali[p.dataset.kls]=isiWali();document.getElementById('js')?.click()}}
+/* Kelas tambahan 3A/3B/5A/5B menumpang di jadwal kelas induk, ditandai "@A|" di kolom Waktu */
+const virt={},wali={},cache=new Map();let sudah='',antre=Promise.resolve();
+const jawab=d=>new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json'}});
+const tag=x=>(/^@([A-Z])\|/.exec(x[0])||[])[1]||'';
+function tambah(){
+  const jk=document.getElementById('jk');if(!jk||!document.getElementById('jt'))return;
+  for(const o of [...jk.options]){
+    if(!['3','5'].includes(nk(o.value)))continue;let akhir=o;
+    for(const h of 'AB'){const v=o.value+' '+h;if([...jk.options].some(x=>nk(x.value)===nk(v)))continue;
+      virt[v]={induk:o.value,h};const n=new Option(o.textContent+' '+h,v);akhir.after(n);akhir=n}}}
+function muatInduk(a,o,q,baru){
+  const k=q.token+'|'+q.kelas;let c=cache.get(k);
+  if(baru||!c||Date.now()-c.t>3e5){c={t:Date.now(),p:asli(a,{...o,body:JSON.stringify({...q,act:'j_muat',baris:undefined})}).then(r=>r.json())};cache.set(k,c);
+    const buang=()=>{if(cache.get(k)===c)cache.delete(k)};c.p.then(d=>{if(!d.ok)buang()}).catch(buang)}
+  return c.p.then(d=>JSON.parse(JSON.stringify(d)))}
 async function siapkan(a,o,q){
   if(sudah===q.token)return;sudah=q.token;
   for(const op of [...(document.getElementById('jk')?.options||[])])
-    await ambil(a,{...o,body:JSON.stringify({...q,kelas:op.value})},{...q,kelas:op.value}).catch(()=>{})}
-async function muatCepat(a,o,q){
-  const jk=document.getElementById('jk');if(!jk||!document.getElementById('jt'))return asli(a,o);
-  const t=document.getElementById('jt'),utama=t&&jk.value===q.kelas;
+    if(!virt[op.value])await muatInduk(a,o,{...q,kelas:op.value}).catch(()=>{})}
+async function muat(a,o,q){
+  tambah();
+  const v=virt[q.kelas],h=v?v.h:'',nama=q.kelas,t=document.getElementById('jt'),utama=t&&document.getElementById('jk')?.value===nama;
   if(utama){t.style.opacity=.35;t.style.pointerEvents='none'}
-  try{const teks=await ambil(a,o,q);siapkan(a,o,q);return jawab(teks)}
+  try{
+    const p={...q,kelas:v?v.induk:q.kelas},d=document.getElementById('jk')?await muatInduk(a,o,p):await(await asli(a,o)).json();
+    if(!d.ok||!Array.isArray(d.baris))return jawab(d);
+    if(document.getElementById('jk'))siapkan(a,o,p);
+    let rows=d.baris.filter(x=>tag(x)===h).map(x=>h?[x[0].slice(3),...x.slice(1)]:x);
+    const s=rows.find(x=>x[0]==='SERAGAM'),w=rows.find(x=>x[0]==='WALI');
+    if(v){d.kelas=nama;if(d.ttd)delete d.ttd.wali;delete d.wali}
+    const k=nk(d.kelas||nama);data[k]=s?s.slice(1,6):[];wali[k]=w?[w[1],w[2]]:['',''];
+    d.baris=rows.filter(x=>x!==s&&x!==w).map(x=>x.map(c=>/^ilmu pengetahuan alam/i.test(c)?'IPAS':c));
+    if(utama)gambar(nama);
+    return jawab(d)}
   finally{if(utama){t.style.opacity='';t.style.pointerEvents=''}}}
-window.fetch=async(a,o)=>{
+async function simpan(a,o,q){
+  const v=virt[q.kelas],h=v?v.h:'',k=nk(q.kelas),p=panel(),aktif=p&&p.dataset.kls===k;
+  const sr=aktif?isian():data[k]||[],w=aktif?isiWali():wali[k]||['',''];
+  const blok=(q.baris||[]).filter(x=>x[0]!=='SERAGAM'&&x[0]!=='WALI');
+  if(sr.some(Boolean))blok.push(['SERAGAM',...sr,'']);
+  if(w.some(Boolean))blok.push(['WALI',...w,'','','','']);
+  const induk={...q,kelas:v?v.induk:q.kelas},lama=await muatInduk(a,o,induk,true);
+  if(!lama.ok)return jawab(lama);
+  const semua=[...lama.baris.filter(x=>tag(x)!==h),...blok.map(x=>h?['@'+h+'|'+x[0],...x.slice(1)]:x)];
+  const res=await(await asli(a,{...o,body:JSON.stringify({...induk,baris:semua})})).json();
+  if(!res.ok)return jawab(res);
+  const cek=await muatInduk(a,o,induk,true);
+  if(!cek.ok||cek.baris.length!==semua.length)return jawab({ok:false,msg:'Sebagian jadwal tidak tersimpan di server. Jangan tutup halaman, hubungi pembuat aplikasi.',error:'Sebagian jadwal tidak tersimpan di server.'});
+  data[k]=sr;wali[k]=w;return jawab(res)}
+window.fetch=(a,o)=>{
   let q;try{q=JSON.parse(o.body)}catch(_){}
-  if(q&&q.act==='j_simpan'){
-    const p=panel(),v=p&&p.dataset.kls===nk(q.kelas)?isian():data[nk(q.kelas)];
-    q.baris=(q.baris||[]).filter(r=>r[0]!=='SERAGAM');
-    if(v&&v.some(Boolean))q.baris.push(['SERAGAM',...v,'']);
-    const c=cache.get(kc(q));cache.delete(kc(q));
-    const h=await asli(a,{...o,body:JSON.stringify(q)});
-    try{if(c&&(await h.clone().json()).ok){const lama=JSON.parse(await c.p);cache.set(kc(q),{t:Date.now(),p:Promise.resolve(JSON.stringify({...lama,baris:q.baris}))})}}catch(_){}
-    return h}
+  if(q&&q.act==='j_simpan'){const h=antre.then(()=>simpan(a,o,q));antre=h.catch(()=>{});return h}
   if(q&&q.act==='j_logo')cache.clear();
-  if(!q||q.act!=='j_muat')return asli(a,o);
-  const r=await muatCepat(a,o,q);
-  let d;try{d=await r.clone().json()}catch(_){return r}
-  if(!d.ok||!Array.isArray(d.baris))return r;
-  const s=d.baris.find(x=>x[0]==='SERAGAM'),k=d.kelas||q.kelas;
-  data[nk(k)]=s?s.slice(1,6):[];
-  d.baris=d.baris.filter(x=>x[0]!=='SERAGAM').map(x=>x.map(v=>/^ilmu pengetahuan alam/i.test(v)?'IPAS':v));
-  const jk=document.getElementById('jk');
-  if(jk&&nk(jk.value)===nk(q.kelas))gambar(q.kelas);
-  return new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json'}})};
+  return q&&q.act==='j_muat'?muat(a,o,q):asli(a,o)};
+/* nama wali kelas yang diketik sendiri mengganti nama otomatis */
+function isiTtd(h){
+  const m=/<title>Jadwal (.*?)<\/title>/.exec(h);if(!m)return h;
+  const k=nk(m[1].replace(/&amp;/g,'&')),p=panel(),[n,i]=p&&p.dataset.kls===k?isiWali():wali[k]||[];
+  const tambahan=Object.keys(virt).some(x=>nk(x)===k);
+  if(!n&&!tambahan)return h;
+  return h.replace(/<br>Wali Kelas<b>[\s\S]*?<\/footer>/,()=>`<br>Wali Kelas<b>${e(n||'(.................................)')}</b>${i?'NIP. '+e(i):''}</div></footer>`)}
 /* tambahkan baris seragam ke semua hasil cetak, PDF, PNG dan pratinjau */
 function sisip(h){
   const m=/<title>Jadwal (.*?)<\/title>/.exec(h);if(!m||h.includes('class="sg"'))return h;
@@ -86,5 +109,5 @@ ${B}table tr td i{font-size:${f+3}pt!important}${B}table tr td.ist{font-size:${f
 ${B}footer{flex:none;font-size:12pt;margin:0;line-height:1.25}${B}footer b{margin-top:12mm!important}`+(n>10?`${B}table tr td{padding:0 .5mm!important;border-bottom-width:.8mm}${B}table tr td i{font-size:${f+1}pt!important;line-height:1}${B}table tr th{font-size:13pt;padding:0}${B}table tr th.w{font-size:9.5pt}${B}h1{font-size:22pt}${B}footer{font-size:10pt}${B}footer b{margin-top:8mm!important}`:'');
   return h.replace(/<tr style="height:[\d.]+mm">/g,'<tr style="height:6mm">').replace(/Pramuka\/Paskibra/g,'Pramuka/<wbr>Paskibra').replace('</style>',()=>'</style><style id="besar">'+css+'</style>')}
 const P=HTMLIFrameElement.prototype,d=Object.getOwnPropertyDescriptor(P,'srcdoc');
-Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,set(v){d.set.call(this,besar(sisip(String(v))))}});
+Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,set(v){d.set.call(this,besar(sisip(isiTtd(String(v)))))}});
 })();
