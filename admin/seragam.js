@@ -73,7 +73,7 @@ async function muat(a,o,q){
     if(v){d.kelas=nama;if(d.ttd)delete d.ttd.wali;delete d.wali}
     const k=nk(d.kelas||nama);data[k]=s?s.slice(1,6):[];jam[k]=[];rows.forEach(x=>{if(/^JAM:/.test(x[0]))jam[k][x[0].slice(4)]=x.slice(1,7)});wali[k]=w?[w[1],w[2]]:['',''];
     d.baris=rows.filter(x=>x!==s&&x!==w&&!/^JAM:/.test(x[0])).map(x=>x.map(c=>/^ilmu pengetahuan alam/i.test(c)?'IPAS':c));
-    if(utama){gambar(nama);setTimeout(alatJam)}
+    if(utama){gambar(nama);setTimeout(alatJam);setTimeout(()=>selesai=nama,300)}
     return jawab(d)}
   finally{if(utama){t.style.opacity='';t.style.pointerEvents=''}}}
 async function simpan(a,o,q){
@@ -126,7 +126,7 @@ const pagi=i=>{const f=x=>String(x/60|0).padStart(2,'0')+'.'+String(x%60).padSta
 const barisTabel=()=>[...document.querySelectorAll('#jt tr')].filter(tr=>tr.querySelector('[data-j]'));
 const terisi=tr=>[...tr.querySelectorAll('[data-j]')].some(c=>c.value);
 const jamLayar=()=>{const o=[];barisTabel().filter(terisi).forEach((tr,k)=>o[k]=HR.map((_,c)=>{const v=tr.querySelector(`.jh[data-c="${c}"]`)?.value.trim()||'';return c===5&&v===pagi(k)?'':v}));return o};
-setInterval(()=>{if(document.getElementById('jt')?.rows.length){kotakJam();alatCepat()}},500);
+setInterval(()=>{if(document.getElementById('jt')?.rows.length){kotakJam();alatCepat();tombolSemua()}},500);
 const simpanNanti=()=>{const k=panel()?.dataset.kls;if(k)jam[k]=jamLayar();document.getElementById('js')?.click()};
 /* jam siang = jam pertama mulai pukul 11 ke atas */
 const siang=w=>parseInt(w)>=11;
@@ -232,6 +232,35 @@ function alatCepat(){
     kena.forEach(x=>{x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}));x.dispatchEvent(new Event('change',{bubbles:true}))});
     document.getElementById('js')?.click()};
   const [ok,kosong]=d.querySelectorAll('button');ok.onclick=()=>jalankan(true);kosong.onclick=()=>jalankan(false)}
+/* Semua kelas: tiap kelas satu halaman F4 dalam satu kali cetak / Simpan PDF */
+let selesai='';
+const tunggu=ms=>new Promise(r=>setTimeout(r,ms));
+async function semuaKelas(b){
+  const jk=document.getElementById('jk'),awal=jk.value,halaman=[],lewat=[],label=b.textContent;b.disabled=true;
+  const pindah=async v=>{selesai='';jk.value=v;jk.dispatchEvent(new Event('change'));
+    if(jk.value!==v)throw Error('Dibatalkan.');
+    for(let i=0;selesai!==v;i++){if(i>450)throw Error(v+' tidak bisa dimuat. Periksa internet.');await tunggu(100)}await tunggu(100)};
+  try{
+    const daftarK=[...jk.options].map(o=>o.value);
+    for(const [n,v] of daftarK.entries()){
+      b.textContent=`Memuat ${n+1} dari ${daftarK.length}…`;await pindah(v);
+      if(![...document.querySelectorAll('#jt [data-j]')].some(x=>x.dataset.j!=='0'&&x.value)){lewat.push(v);continue}
+      let h='';document.body.appendChild=f=>{h=f.srcdoc||'';return f};
+      try{document.getElementById('jp').onclick()}finally{delete document.body.appendChild}
+      if(h)halaman.push(h);else lewat.push(v)}
+    await pindah(awal);
+    if(!halaman.length)throw Error('Belum ada kelas yang jadwalnya terisi.');
+    document.getElementById('csk')?.remove();
+    const f=document.createElement('iframe');f.id='csk';f.style.cssText='position:fixed;left:-9999px;top:0;width:330mm;height:215mm;border:0';
+    f.onload=()=>setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print()},1500);
+    f.srcdoc='<!doctype html><title>Semua Kelas</title><style>@page{size:330mm 215mm;margin:10mm}html,body{margin:0}iframe{display:block;width:310mm;height:194mm;border:0;break-after:page;break-inside:avoid}iframe:last-child{break-after:auto}</style>'+halaman.map(h=>'<iframe srcdoc="'+h.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'"></iframe>').join('');
+    document.body.appendChild(f);
+    if(lewat.length)alert(halaman.length+' kelas siap dicetak. Belum terisi: '+lewat.join(', '))
+  }catch(x){alert(x.message)}
+  finally{b.disabled=false;b.textContent=label}}
+function tombolSemua(){
+  const jp=document.getElementById('jp');if(!jp||document.getElementById('jsm'))return;
+  const b=document.createElement('button');b.id='jsm';b.type='button';b.className='pr';b.textContent='📚 PDF Semua Kelas';b.onclick=()=>semuaKelas(b);jp.after(' ',b)}
 const P=HTMLIFrameElement.prototype,d=Object.getOwnPropertyDescriptor(P,'srcdoc');
 Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,set(v){d.set.call(this,besar(gabung(kolomJam(sisip(isiTtd(String(v)))))))}});
 })();
