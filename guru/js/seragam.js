@@ -114,12 +114,19 @@ const pagi=i=>{const f=x=>String(x/60|0).padStart(2,'0')+'.'+String(x%60).padSta
 const barisTabel=()=>[...document.querySelectorAll('#jt tr')].filter(tr=>tr.querySelector('[data-j]'));
 const terisi=tr=>[...tr.querySelectorAll('[data-j]')].some(c=>c.value);
 const jamLayar=()=>{const o=[];barisTabel().filter(terisi).forEach((tr,k)=>o[k]=HR.map((_,c)=>{const v=tr.querySelector(`.jh[data-c="${c}"]`)?.value.trim()||'';return c===5&&v===pagi(k)?'':v}));return o};
+setInterval(()=>{if(document.getElementById('jt')?.rows.length)kotakJam()},500);
 const simpanNanti=()=>{const k=panel()?.dataset.kls;if(k)jam[k]=jamLayar();document.getElementById('js')?.click()};
+/* jam siang = jam pertama mulai pukul 11 ke atas */
+const siang=w=>parseInt(w)>=11;
+const jumat=i=>{const f=x=>String(x/60|0).padStart(2,'0')+'.'+String(x%60).padStart(2,'0'),n=780+35*i;return f(n)+'-'+f(n+35)};
 function kotakJam(){
   const k=panel()?.dataset.kls;if(!k)return;
+  const ya=siang(document.querySelector('#jt [data-j="0"]')?.value),alat=document.getElementById('ajm');
+  if(alat)alat.hidden=!ya;
+  if(!ya){document.querySelectorAll('#jt .jh').forEach(x=>x.remove());return}
   barisTabel().forEach((tr,i)=>{for(let c=4;c<6;c++){
     const td=tr.querySelector(`[data-j="${c+1}"]`)?.parentElement;if(!td||td.querySelector('.jh'))continue;
-    const x=document.createElement('input');x.className='jh';x.dataset.c=c;x.placeholder='jam '+HR[c];x.value=jam[k]?.[i]?.[c]||(c===5?pagi(i):'');
+    const x=document.createElement('input');x.className='jh';x.dataset.c=c;x.placeholder='jam '+HR[c];x.value=jam[k]?.[i]?.[c]||(c===5?pagi(i):jumat(i));
     x.style.cssText='width:100%;min-width:150px;margin-bottom:4px;background:#d6f0ff;border:1px solid #00a2e8;font-weight:700;text-align:center';
     x.oninput=ev=>ev.stopPropagation();x.onchange=simpanNanti;td.prepend(x)}})}
 function alatJam(){
@@ -128,7 +135,7 @@ function alatJam(){
   t.querySelectorAll('.jh').forEach(x=>x.remove());kotakJam();
   if(document.getElementById('ajm'))return;
   const d=document.createElement('p');d.id='ajm';
-  d.innerHTML=`<b style="color:#0077b6">🕒 Jam khusus per hari</b> <select><option value="4">Jumat</option><option value="5">Sabtu</option></select> mulai <input value="13.00" size="5"> <button type="button" class="gh">Isi jam</button> <button type="button" class="gh">Hapus</button><br><small>Senin-Kamis mengikuti kolom Waktu. Jumat kosong juga mengikuti Waktu. Sabtu otomatis jam pagi.</small>`;
+  d.innerHTML=`<b style="color:#0077b6">🕒 Jam khusus per hari</b> <select><option value="4">Jumat</option><option value="5">Sabtu</option></select> mulai <input value="13.00" size="5"> <button type="button" class="gh">Isi jam</button> <button type="button" class="gh">Hapus</button><br><small>Khusus jam siang: Senin-Kamis mengikuti kolom Waktu, Jumat mulai 13.00, Sabtu jam pagi.</small>`;
   t.parentElement.before(d);
   const [isi,hapus]=d.querySelectorAll('button'),f=x=>String(x/60|0).padStart(2,'0')+'.'+String(x%60).padStart(2,'0');
   const kolom=()=>barisTabel().map(tr=>[tr,tr.querySelector(`.jh[data-c="${d.querySelector('select').value}"]`)]);
@@ -142,8 +149,8 @@ function kolomJam(h){
   const doc=new DOMParser().parseFromString(h,'text/html'),[kepala,...isi]=doc.querySelectorAll('table tr'),sg=isi.filter(tr=>tr.classList.contains('sg')),rows=isi.filter(tr=>!sg.includes(tr));
   rows.forEach(tr=>{const td=tr.cells[1];if(td&&td.colSpan===6){td.colSpan=1;for(let i=0;i<5;i++)tr.append(td.cloneNode(true))}});
   const hari=[...kepala.cells].slice(1),sel=rows.map(tr=>[...tr.cells].slice(1)),sgSel=sg.map(tr=>[...tr.cells].slice(1)),utamaW=rows.map(tr=>tr.cells[0].textContent.trim());
-  const efektif=c=>{if(c<4||(c===4&&!J.some(x=>x?.[4])))return utamaW;
-    return rows.map((tr,i)=>/[a-z]/i.test(sel[i][c]?.textContent||'')?J[i]?.[c]||(c===5?pagi(i):utamaW[i]):'')};
+  const efektif=c=>{if(c<4||!siang(utamaW[0]))return utamaW;
+    return rows.map((tr,i)=>/[a-z]/i.test(sel[i][c]?.textContent||'')?J[i]?.[c]||(c===5?pagi(i):jumat(i)):'')};
   let kiri=utamaW.join(),ada=0;
   for(let c=0;c<6;c++){const w=efektif(c);
     if(c===5&&!w.some(Boolean))continue;
