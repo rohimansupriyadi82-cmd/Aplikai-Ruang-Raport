@@ -4,7 +4,7 @@
 const PIL=['Putih-Merah','Seragam Olah Raga','Pakaian Adat','Batik Sekolah','Muslim'],LAMA={'PUTIH-MERAH':0,'OLAHRAGA':1,'ADAT':2,'BATIK SEKOLAH':3,'MUSLIM':4},HARI=['Senin','Selasa','Rabu','Kamis','Jumat'];
 /* gambar seragam (SVG), warnanya mengikuti jenis seragam */
 const BAJU='M11 4h5q4 4 8 0h5l8 7-4 6-4-3v13H11V14l-4 3-4-6z',CLN='M11 28h18l1 11h-8l-2-6-2 6h-8z';
-const svg=isi=>`<svg viewBox="0 0 40 40" style="width:8mm;height:8mm;flex:none">${isi}</svg>`;
+const svg=isi=>`<svg viewBox="0 0 40 40" style="width:10mm;height:10mm;flex:none">${isi}</svg>`;
 const baju=(w,x='')=>`<path d="${BAJU}" fill="${w}" stroke="#334" stroke-width="1.2"/>${x}`,bawah=w=>`<path d="${CLN}" fill="${w}" stroke="#334" stroke-width="1.2"/>`;
 const GBR=[
  svg(baju('#fff','<path d="M18 7h4l1 3-2 13-1 2-1-2-2-13z" fill="#d7192a"/>')+bawah('#d7192a')),
@@ -22,7 +22,7 @@ function gambar(kelas){
   const t=document.getElementById('jt');if(!t)return;
   let p=panel();if(!p){p=document.createElement('div');p.id='srg';t.parentElement.after(p)}
   p.dataset.kls=nk(kelas);const v=(data[nk(kelas)]||[]).map(x=>PIL[LAMA[x]]||x);
-  p.innerHTML='<h3>👕 Seragam Senin - Jumat</h3><div style="display:flex;flex-wrap:wrap;gap:8px">'+HARI.map((h,i)=>`<label style="flex:1;min-width:140px">${h}<br><select style="width:100%"><option value=""></option>${[...new Set([...PIL,v[i]].filter(Boolean))].map(o=>`<option ${o===v[i]?'selected':''}>${e(o)}</option>`).join('')}</select><span style="display:flex;justify-content:center;height:8mm;margin-top:4px">${ikon(v[i])}</span></label>`).join('')+'</div>';
+  p.innerHTML='<h3>👕 Seragam Senin - Jumat</h3><div style="display:flex;flex-wrap:wrap;gap:8px">'+HARI.map((h,i)=>`<label style="flex:1;min-width:140px">${h}<br><select style="width:100%"><option value=""></option>${[...new Set([...PIL,v[i]].filter(Boolean))].map(o=>`<option ${o===v[i]?'selected':''}>${e(o)}</option>`).join('')}</select><span style="display:flex;justify-content:center;height:10mm;margin-top:4px">${ikon(v[i])}</span></label>`).join('')+'</div>';
   p.onchange=x=>{x.target.nextElementSibling.innerHTML=ikon(x.target.value);data[p.dataset.kls]=isian();document.getElementById('js')?.click()}}
 /* jadwal tiap kelas disimpan sementara (5 menit) supaya pindah kelas cepat; hanya di Admin */
 const cache=new Map(),kc=q=>q.token+'|'+q.kelas;let sudah='';
@@ -69,10 +69,21 @@ function sisip(h){
   const m=/<title>Jadwal (.*?)<\/title>/.exec(h);if(!m||h.includes('class="sg"'))return h;
   const p=panel(),k=nk(m[1].replace(/&amp;/g,'&')),v=p&&p.dataset.kls===k?isian():data[k];
   if(!v||!v.some(Boolean))return h;
-  const n=(h.match(/<tr style="height:/g)||[]).length||1,t=Math.max(4,Math.min(14,Math.floor((95-1.6*(n+1))/n*10)/10));
-  return h.replace(/<tr style="height:[\d.]+mm">/g,()=>`<tr style="height:${t}mm">`)
-    .replace('</table>',()=>`<tr class="sg" style="height:11mm"><th class="w">👕 Seragam</th>${HARI.map((_,i)=>`<td style="background:#fff;color:#22304a;font-weight:800"><div style="display:flex;align-items:center;justify-content:center;gap:1.5mm">${ikon(v[i])}<span>${e(v[i]||'-')}</span></div></td>`).join('')}<td style="background:#fff;color:#22304a">-</td></tr></table>`)
-    .replace('</style>',()=>'footer b{margin-top:8mm!important}'+(n>8?'td{font-size:7.5pt!important;line-height:1!important;padding:0 .5mm!important}td i{font-size:9pt!important}header{padding-top:1mm!important;padding-bottom:1mm!important}h1{font-size:19pt!important}':'')+'</style>')}
+  return h.replace('</table>',()=>`<tr class="sg"><th class="w">👕 Seragam</th>${HARI.map((_,i)=>`<td style="background:#fff;color:#22304a;font-weight:800"><div style="display:flex;align-items:center;justify-content:center;gap:1.5mm">${ikon(v[i])}<span>${e(v[i]||'-')}</span></div></td>`).join('')}<td style="background:#fff;color:#22304a">-</td></tr></table>`)}
+/* F4 mendatar, margin 1 cm, huruf besar, tabel memenuhi sisa tinggi kertas */
+function besar(h){
+  if(!h.includes('<title>Jadwal ')||h.includes('id="besar"'))return h;
+  const n=(h.match(/<tr style="height:/g)||[]).length,f=n>12?8.5:n>10?9.5:12.5,B='html body ';
+  const css=`@page{size:330mm 215mm;margin:10mm}${B.trim()}{margin:0!important;display:flex;flex-direction:column;box-sizing:border-box}
+@media screen{html body{width:330mm!important;height:215mm!important;padding:10mm!important}}
+@media print{html body{width:310mm!important;height:194mm!important;padding:0!important}}
+${B}.bdr{flex:none}${B}header{flex:none;padding-top:2mm;padding-bottom:2mm}${B}h1{font-size:28pt}${B}header p{font-size:13pt;line-height:1.3}${B}.k{font-size:22pt}
+${B}table{flex:1 1 0;min-height:0;height:100%;border-spacing:1.2mm;margin:1mm 0}
+${B}table tr th{font-size:17pt;padding:.5mm}${B}table tr th em{display:none}${B}table tr th.w{font-size:12.5pt}
+${B}table tr td{font-size:${f}pt!important;line-height:1.05;padding:0 1mm!important}
+${B}table tr td i{font-size:${f+3}pt!important}${B}table tr td.ist{font-size:${f+1}pt!important}
+${B}footer{flex:none;font-size:12pt;margin:0;line-height:1.25}${B}footer b{margin-top:12mm!important}`+(n>10?`${B}table tr td{padding:0 .5mm!important;border-bottom-width:.8mm}${B}table tr td i{font-size:${f+1}pt!important;line-height:1}${B}table tr th{font-size:13pt;padding:0}${B}table tr th.w{font-size:9.5pt}${B}h1{font-size:22pt}${B}footer{font-size:10pt}${B}footer b{margin-top:8mm!important}`:'');
+  return h.replace(/<tr style="height:[\d.]+mm">/g,'<tr style="height:6mm">').replace(/Pramuka\/Paskibra/g,'Pramuka/<wbr>Paskibra').replace('</style>',()=>'</style><style id="besar">'+css+'</style>')}
 const P=HTMLIFrameElement.prototype,d=Object.getOwnPropertyDescriptor(P,'srcdoc');
-Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,set(v){d.set.call(this,sisip(String(v)))}});
+Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,set(v){d.set.call(this,besar(sisip(String(v))))}});
 })();
