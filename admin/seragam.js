@@ -1,7 +1,7 @@
 /* Seragam Senin-Jumat per kelas. Muat PALING AWAL, sebelum skrip jadwal (admin dan guru).
    Disimpan sebagai baris khusus "SERAGAM" bersama jadwal, jadi server tidak perlu diubah. */
 (()=>{
-const PIL=['Putih-Merah','Seragam Olah Raga','Pakaian Adat','Batik Sekolah','Muslim'],LAMA={'PUTIH-MERAH':0,'OLAHRAGA':1,'ADAT':2,'BATIK SEKOLAH':3,'MUSLIM':4},HARI=['Senin','Selasa','Rabu','Kamis','Jumat'];
+const PIL=['Putih-Merah','Seragam Olah Raga','Pakaian Adat','Batik Sekolah','Muslim','Pramuka'],LAMA={'PUTIH-MERAH':0,'OLAHRAGA':1,'ADAT':2,'BATIK SEKOLAH':3,'MUSLIM':4,'PRAMUKA':5},HARI=['Senin','Selasa','Rabu','Kamis','Jumat'];
 /* gambar seragam (SVG), warnanya mengikuti jenis seragam */
 const BAJU='M11 4h5q4 4 8 0h5l8 7-4 6-4-3v13H11V14l-4 3-4-6z',CLN='M11 28h18l1 11h-8l-2-6-2 6h-8z';
 const svg=isi=>`<svg viewBox="0 0 40 40" style="width:10mm;height:10mm;flex:none">${isi}</svg>`;
@@ -11,7 +11,8 @@ const GBR=[
  svg(baju('#1e88e5','<path d="M11 15h18v4H11z" fill="#ffd23f"/>')+bawah('#0d3b66')),
  svg(baju('#6d1b7b','<path d="M16 4l4 12 4-12M20 16v12" fill="none" stroke="#ffca28" stroke-width="2.5"/>')+bawah('#8d4a1f')+'<path d="M11 28h18" stroke="#ffca28" stroke-width="3"/>'),
  svg(baju('#8d5524','<g fill="#ffe0a3"><circle cx="15" cy="12" r="2"/><circle cx="25" cy="12" r="2"/><circle cx="20" cy="18" r="2"/><circle cx="15" cy="24" r="2"/><circle cx="25" cy="24" r="2"/></g>')+bawah('#2b2b2b')),
- svg(baju('#fff','<path d="M20 7v21" stroke="#1b8a5a" stroke-width="3"/><path d="M15 5q5 7 10 0" fill="none" stroke="#1b8a5a" stroke-width="2.5"/>')+bawah('#1b8a5a'))];
+ svg(baju('#fff','<path d="M20 7v21" stroke="#1b8a5a" stroke-width="3"/><path d="M15 5q5 7 10 0" fill="none" stroke="#1b8a5a" stroke-width="2.5"/>')+bawah('#1b8a5a')),
+ svg(baju('#c19a6b','<path d="M15 4l5 11 5-11" fill="none" stroke="#d7192a" stroke-width="3"/><path d="M20 15l-2 7h4z" fill="#fff" stroke="#d7192a"/>')+bawah('#5d3a1a'))];
 const ikon=v=>GBR[PIL.indexOf(v)]??GBR[LAMA[v]]??'';
 const data={},asli=window.fetch.bind(window);
 const nk=k=>String(k||'').toUpperCase().replace(/KELAS|\s/g,'');
