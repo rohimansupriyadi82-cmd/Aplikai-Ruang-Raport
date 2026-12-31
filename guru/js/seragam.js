@@ -19,14 +19,16 @@ const nk=k=>String(k||'').toUpperCase().replace(/KELAS|\s/g,'');
 const e=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const panel=()=>document.getElementById('srg');
 const isian=()=>[...panel().querySelectorAll('select')].map(s=>s.value);
-const isiWali=()=>[...panel().querySelectorAll('input')].map(s=>s.value.trim());
+const isiWali=()=>[...document.querySelectorAll('#wli input')].map(s=>s.value.trim());
 function gambar(kelas){
   const t=document.getElementById('jt');if(!t)return;
   let p=panel();if(!p){p=document.createElement('div');p.id='srg';t.parentElement.after(p)}
   p.dataset.kls=nk(kelas);const v=(data[nk(kelas)]||[]).map(x=>PIL[LAMA[x]]||x);
-  p.innerHTML='<h3>👕 Seragam Senin - Jumat</h3><div style="display:flex;flex-wrap:wrap;gap:8px">'+HARI.map((h,i)=>`<label style="flex:1;min-width:140px">${h}<br><select style="width:100%"><option value=""></option>${[...new Set([...PIL,v[i]].filter(Boolean))].map(o=>`<option ${o===v[i]?'selected':''}>${e(o)}</option>`).join('')}</select><span style="display:flex;justify-content:center;height:10mm;margin-top:4px">${ikon(v[i])}</span></label>`).join('')+'</div>'+
-    `<h3>✍️ Wali Kelas (isi manual)</h3><p style="display:flex;flex-wrap:wrap;gap:8px">${['Nama wali kelas dan gelar','NIP (boleh kosong)'].map((l,i)=>`<input placeholder="${l}" aria-label="${l}" value="${e((wali[nk(kelas)]||[])[i])}" style="flex:1;min-width:220px">`).join('')}</p>`;
-  p.onchange=x=>{if(x.target.tagName==='SELECT')x.target.nextElementSibling.innerHTML=ikon(x.target.value);data[p.dataset.kls]=isian();wali[p.dataset.kls]=isiWali();document.getElementById('js')?.click()}}
+  p.innerHTML='<h3>👕 Seragam Senin - Jumat</h3><div style="display:flex;flex-wrap:wrap;gap:8px">'+HARI.map((h,i)=>`<label style="flex:1;min-width:140px">${h}<br><select style="width:100%"><option value=""></option>${[...new Set([...PIL,v[i]].filter(Boolean))].map(o=>`<option ${o===v[i]?'selected':''}>${e(o)}</option>`).join('')}</select><span style="display:flex;justify-content:center;height:10mm;margin-top:4px">${ikon(v[i])}</span></label>`).join('')+'</div>';
+  let b=document.getElementById('wli');if(!b){b=document.createElement('div');b.id='wli';t.parentElement.before(b)}
+  b.innerHTML=`<h3>✍️ Wali ${e(kelas)} (isi manual)</h3><p style="display:flex;flex-wrap:wrap;gap:8px">${['Nama wali kelas dan gelar','NIP (boleh kosong)'].map((l,i)=>`<input placeholder="${l}" aria-label="${l}" value="${e((wali[nk(kelas)]||[])[i])}" style="flex:1;min-width:220px">`).join('')}</p>`;
+  b.onchange=()=>{wali[p.dataset.kls]=isiWali();document.getElementById('js')?.click()};
+  p.onchange=x=>{if(x.target.tagName==='SELECT')x.target.nextElementSibling.innerHTML=ikon(x.target.value);data[p.dataset.kls]=isian();document.getElementById('js')?.click()}}
 /* Kelas tambahan 3A/3B/5A/5B menumpang di jadwal kelas induk, ditandai "@A|" di kolom Waktu */
 const virt={},wali={},cache=new Map();let sudah='',antre=Promise.resolve();
 const jawab=d=>new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json'}});
@@ -97,7 +99,7 @@ function sisip(h){
 /* F4 mendatar, margin 1 cm, huruf besar, tabel memenuhi sisa tinggi kertas */
 function besar(h){
   if(!h.includes('<title>Jadwal ')||h.includes('id="besar"'))return h;
-  const n=(h.match(/<tr style="height:/g)||[]).length,f=n>12?8.5:n>10?9.5:12.5,B='html body ';
+  const n=(h.match(/<tr style="height:/g)||[]).length,f=n>12?8.5:n>10?9.5:n>8?11:12.5,B='html body ';
   const css=`@page{size:330mm 215mm;margin:10mm}${B.trim()}{margin:0!important;display:flex;flex-direction:column;box-sizing:border-box}
 @media screen{html body{width:330mm!important;height:215mm!important;padding:10mm!important}}
 @media print{html body{width:310mm!important;height:194mm!important;padding:0!important}}
@@ -106,7 +108,10 @@ ${B}table{flex:1 1 0;min-height:0;height:100%;border-spacing:1.2mm;margin:1mm 0}
 ${B}table tr th{font-size:17pt;padding:.5mm}${B}table tr th em{display:none}${B}table tr th.w{font-size:12.5pt}
 ${B}table tr td{font-size:${f}pt!important;line-height:1.05;padding:0 1mm!important}
 ${B}table tr td i{font-size:${f+3}pt!important}${B}table tr td.ist{font-size:${f+1}pt!important}
-${B}footer{flex:none;font-size:12pt;margin:0;line-height:1.25}${B}footer b{margin-top:12mm!important}`+(n>10?`${B}table tr td{padding:0 .5mm!important;border-bottom-width:.8mm}${B}table tr td i{font-size:${f+1}pt!important;line-height:1}${B}table tr th{font-size:13pt;padding:0}${B}table tr th.w{font-size:9.5pt}${B}h1{font-size:22pt}${B}footer{font-size:10pt}${B}footer b{margin-top:8mm!important}`:'');
+${B}footer{flex:none;font-size:12pt;margin:0;line-height:1.25}${B}footer b{margin-top:10mm!important}
+${B}header{padding-top:1mm;padding-bottom:1mm}${B}h1{line-height:1.15;margin:0}${B}header p{line-height:1.2;margin:0}
+${B}table tr td{line-height:1}${B}table tr td div{line-height:1}${B}table tr td i{line-height:1;vertical-align:middle}
+${B}table tr th{line-height:1.15}${B}footer{line-height:1.15}`+(n>8&&n<=10?`${B}h1{font-size:23pt}${B}header p{font-size:11.5pt}${B}table tr th{font-size:15pt}${B}table tr td svg{width:8mm!important;height:8mm!important}${B}footer{font-size:11pt}${B}footer b{margin-top:8mm!important}`:'')+(n>10?`${B}table tr td{padding:0 .5mm!important;border-bottom-width:.8mm}${B}table tr td i{font-size:${f+1}pt!important;line-height:1}${B}table tr th{font-size:13pt;padding:0}${B}table tr th.w{font-size:9.5pt}${B}h1{font-size:22pt}${B}footer{font-size:10pt}${B}footer b{margin-top:8mm!important}`:'');
   return h.replace(/<tr style="height:[\d.]+mm">/g,'<tr style="height:6mm">').replace(/Pramuka\/Paskibra/g,'Pramuka/<wbr>Paskibra').replace('</style>',()=>'</style><style id="besar">'+css+'</style>')}
 const P=HTMLIFrameElement.prototype,d=Object.getOwnPropertyDescriptor(P,'srcdoc');
 Object.defineProperty(P,'srcdoc',{configurable:true,enumerable:true,get:d.get,set(v){d.set.call(this,besar(sisip(isiTtd(String(v)))))}});
