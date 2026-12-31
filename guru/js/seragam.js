@@ -83,6 +83,13 @@ window.fetch=(a,o)=>{
   if(q&&q.act==='j_simpan'){const h=antre.then(()=>simpan(a,o,q));antre=h.catch(()=>{});return h}
   if(q&&q.act==='j_logo')cache.clear();
   return q&&q.act==='j_muat'?muat(a,o,q):asli(a,o)};
+/* Jam Siang: mulai 13.00, tiap jam 35 menit. Jam tetap bisa diketik sendiri. */
+document.addEventListener('click',ev=>{
+  if(!ev.target.closest?.('#jsg'))return;ev.stopImmediatePropagation();ev.preventDefault();
+  const f=x=>String(x/60|0).padStart(2,'0')+'.'+String(x%60).padStart(2,'0');
+  document.querySelectorAll('#jt [data-j="0"]').forEach((el,i)=>{
+    const terisi=[...el.closest('tr').querySelectorAll('[data-j]')].some(c=>c!==el&&c.value),m=780+35*i;
+    el.value=i<7||terisi?f(m)+'-'+f(m+35):'';el.dispatchEvent(new Event('input',{bubbles:true}))})},true);
 /* nama wali kelas yang diketik sendiri mengganti nama otomatis */
 function isiTtd(h){
   const m=/<title>Jadwal (.*?)<\/title>/.exec(h);if(!m)return h;
