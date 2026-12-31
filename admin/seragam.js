@@ -48,13 +48,25 @@ async function siapkan(a,o,q){
   if(sudah===q.token)return;sudah=q.token;
   for(const op of [...(document.getElementById('jk')?.options||[])])
     if(!virt[op.value])await muatInduk(a,o,{...q,kelas:op.value}).catch(()=>{})}
+let induk='',rombel='';try{rombel=localStorage.getItem('rr_rombel')||''}catch(_){}
+setInterval(()=>{
+  const el=document.getElementById('jdw');let n=document.getElementById('rmb');
+  if(!el||!['3','5'].includes(nk(induk))){n?.remove();return}
+  if(n?.dataset.k===induk)return;n?.remove();
+  n=document.createElement('p');n.id='rmb';n.dataset.k=induk;
+  n.innerHTML=`<label><b>Jadwal kelas</b> <select>${['','A','B'].map(h=>`<option value="${h}" ${h===rombel?'selected':''}>${e(induk+(h?' '+h:''))}</option>`).join('')}</select></label>`;
+  n.querySelector('select').onchange=x=>{rombel=x.target.value;try{localStorage.setItem('rr_rombel',rombel)}catch(_){}document.querySelector('[data-t="Jadwal"]')?.click()};
+  el.before(n)},500);
 async function muat(a,o,q){
   tambah();
-  const v=virt[q.kelas],h=v?v.h:'',nama=q.kelas,t=document.getElementById('jt'),utama=t&&document.getElementById('jk')?.value===nama;
+  let v=virt[q.kelas],h=v?v.h:'',nama=q.kelas;const t=document.getElementById('jt'),utama=t&&document.getElementById('jk')?.value===nama;
   if(utama){t.style.opacity=.35;t.style.pointerEvents='none'}
   try{
     const p={...q,kelas:v?v.induk:q.kelas},d=document.getElementById('jk')?await muatInduk(a,o,p):await(await asli(a,o)).json();
     if(!d.ok||!Array.isArray(d.baris))return jawab(d);
+    /* halaman guru: pilih rombel A/B hanya untuk jadwal kelas 3 dan 5 */
+    if(!document.getElementById('jk')){induk=d.kelas||q.kelas;
+      if(rombel&&['3','5'].includes(nk(induk))){h=rombel;nama=induk+' '+h;v=virt[nama]={induk,h}}}
     if(document.getElementById('jk'))siapkan(a,o,p);
     let rows=d.baris.filter(x=>tag(x)===h).map(x=>h?[x[0].slice(3),...x.slice(1)]:x);
     const s=rows.find(x=>x[0]==='SERAGAM'),w=rows.find(x=>x[0]==='WALI');
