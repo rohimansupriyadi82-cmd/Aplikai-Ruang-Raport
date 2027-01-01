@@ -68,6 +68,8 @@ async function muat(a,o,q){
     if(!document.getElementById('jk')){induk=d.kelas||q.kelas;
       if(rombel&&['3','5'].includes(nk(induk))){h=rombel;nama=induk+' '+h;v=virt[nama]={induk,h}}}
     if(document.getElementById('jk'))siapkan(a,o,p);
+    if(utama&&document.getElementById('jk')?.value!==nama)return new Promise(()=>{});
+    if(utama){tampil=nama;tersimpan=ubahKe}
     let rows=d.baris.filter(x=>tag(x)===h).map(x=>h?[x[0].slice(3),...x.slice(1)]:x);
     const s=rows.find(x=>x[0]==='SERAGAM'),w=rows.find(x=>x[0]==='WALI');
     if(v){d.kelas=nama;if(d.ttd)delete d.ttd.wali;delete d.wali}
@@ -90,8 +92,26 @@ async function simpan(a,o,q){
   const res=await(await asli(a,{...o,body:JSON.stringify({...induk,baris:semua})})).json();
   if(!res.ok)return jawab(res);
   const cek=await muatInduk(a,o,induk,true);
-  if(!cek.ok||cek.baris.length!==semua.length)return jawab({ok:false,msg:'Sebagian jadwal tidak tersimpan di server. Jangan tutup halaman, hubungi pembuat aplikasi.',error:'Sebagian jadwal tidak tersimpan di server.'});
+  const isi=b=>b.reduce((n,x)=>n+x.slice(1,7).filter(c=>String(c??'').trim()).length,0);
+  if(!cek.ok||cek.baris.length!==semua.length||isi(cek.baris)!==isi(semua))return jawab({ok:false,msg:'Sebagian jadwal tidak tersimpan di server. Jangan tutup halaman, hubungi pembuat aplikasi.',error:'Sebagian jadwal tidak tersimpan di server.'});
   data[k]=sr;wali[k]=w;jam[k]=J;return jawab(res)}
+/* isian yang belum tersimpan disimpan dulu sebelum pindah kelas atau mencetak semua */
+let ubahKe=0,tersimpan=0,tampil='',menyimpan=false;
+const belum=()=>ubahKe!==tersimpan&&!!document.getElementById('jk');
+const tandai=ev=>{if(ev.target.closest?.('#jt,#srg,#wli'))ubahKe++};
+document.addEventListener('input',tandai,true);document.addEventListener('change',tandai,true);
+document.addEventListener('click',ev=>{if(ev.target.closest?.('#jb,#jc'))ubahKe++},true);
+async function amankan(){
+  for(let n=0;n<2&&belum();n++){document.getElementById('js').click();await antre;await new Promise(z=>setTimeout(z,150))}
+  return !belum()}
+document.addEventListener('change',ev=>{
+  const jk=ev.target;if(jk.id!=='jk'||!(belum()||menyimpan))return;
+  ev.stopImmediatePropagation();const tujuan=jk.value;jk.value=tampil;if(menyimpan)return;
+  menyimpan=true;jk.disabled=true;
+  amankan().then(ok=>{menyimpan=false;jk.disabled=false;
+    if(!ok)return alert('Isian '+tampil+' BELUM tersimpan. Periksa internet, klik Simpan, lalu coba pindah lagi.');
+    jk.value=tujuan;jk.dispatchEvent(new Event('change'))})},true);
+addEventListener('beforeunload',ev=>{if(belum()){ev.preventDefault();ev.returnValue=''}});
 /* daftar kelas diingat supaya langsung muncul saat menu Jadwal dibuka lagi */
 let daftar=null;try{daftar=JSON.parse(localStorage.getItem('rr_kelas'))}catch(_){}
 const ingat=r=>{r.clone().json().then(d=>{if(!d.ok||!d.kelas?.length)return;daftar={ok:true,kelas:d.kelas.map(k=>({kelas:k.kelas}))};try{localStorage.setItem('rr_kelas',JSON.stringify(daftar))}catch(_){}}).catch(()=>{});return r};
@@ -110,7 +130,8 @@ window.fetch=(a,o)=>{
     const jk=document.getElementById('jk');
     if(jk&&!jk.options.length&&daftar){asli(a,o).then(ingat).catch(()=>{});return Promise.resolve(jawab(daftar))}
     return asli(a,o).then(ingat)}
-  if(q&&q.act==='j_simpan'){const h=antre.then(()=>simpan(a,o,q));antre=h.catch(()=>{});return h}
+  if(q&&q.act==='j_simpan'){const versi=ubahKe,h=antre.then(()=>simpan(a,o,q));
+    antre=h.then(x=>x.clone().json()).then(d=>{if(d.ok)tersimpan=Math.max(tersimpan,versi)}).catch(()=>{});return h}
   if(q&&q.act==='j_logo')cache.clear();
   return q&&q.act==='j_muat'?muat(a,o,q):asli(a,o)};
 /* Jam Siang: mulai 13.00, tiap jam 35 menit. Jam tetap bisa diketik sendiri. */
@@ -237,10 +258,12 @@ let selesai='';
 const tunggu=ms=>new Promise(r=>setTimeout(r,ms));
 async function semuaKelas(b){
   const jk=document.getElementById('jk'),awal=jk.value,halaman=[],lewat=[],label=b.textContent;b.disabled=true;
-  const pindah=async v=>{selesai='';jk.value=v;jk.dispatchEvent(new Event('change'));
+  const pindah=async v=>{selesai='';let ganti=false;const mo=new MutationObserver(()=>ganti=true);mo.observe(document.getElementById('jt'),{childList:true});jk.value=v;jk.dispatchEvent(new Event('change'));
     if(jk.value!==v)throw Error('Dibatalkan.');
-    for(let i=0;selesai!==v;i++){if(i>450)throw Error(v+' tidak bisa dimuat. Periksa internet.');await tunggu(100)}await tunggu(100)};
+    for(let i=0;selesai!==v||!ganti;i++){if(i>450)throw Error(v+' tidak bisa dimuat. Periksa internet.');await tunggu(100)}mo.disconnect();await tunggu(400)};
   try{
+    if(!await amankan())throw Error('Masih ada isian yang belum tersimpan. Klik Simpan dulu.');
+    cache.clear();
     const daftarK=[...jk.options].map(o=>o.value);
     for(const [n,v] of daftarK.entries()){
       b.textContent=`Memuat ${n+1} dari ${daftarK.length}…`;await pindah(v);
