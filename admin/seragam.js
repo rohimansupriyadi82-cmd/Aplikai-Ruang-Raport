@@ -68,7 +68,7 @@ async function muat(a,o,q){
     if(!document.getElementById('jk')){induk=d.kelas||q.kelas;
       if(rombel&&['3','5'].includes(nk(induk))){h=rombel;nama=induk+' '+h;v=virt[nama]={induk,h}}}
     if(document.getElementById('jk'))siapkan(a,o,p);
-    dimuat.add(nk(nama));
+    dimuat.add(nk(nama));delete sama[nk(nama)];
     if(utama){tampil=nama;tersimpan=ubahKe}
     let rows=d.baris.filter(x=>tag(x)===h).map(x=>h?[x[0].slice(3),...x.slice(1)]:x);
     const s=rows.find(x=>x[0]==='SERAGAM'),w=rows.find(x=>x[0]==='WALI');
@@ -89,25 +89,26 @@ async function simpan(a,o,q){
   const induk={...q,kelas:v?v.induk:q.kelas};
   if(!dimuat.has(k))return gagal('Jadwal '+q.kelas+' belum selesai dimuat, jadi tidak disimpan.');
   cadangkan(k,{baris:q.baris||[],s:sr,w,j:J});
-  const lama=await muatInduk(a,o,induk,true);
+  const lama=await muatInduk(a,o,induk,['3','5'].includes(nk(induk.kelas)));
   if(!lama.ok)return jawab(lama);
   const dulu=lama.baris.filter(x=>tag(x)===h&&!/(SERAGAM|WALI|JAM:\d+)$/.test(x[0]));
   if(hitung(dulu)>0&&!hitung(q.baris||[])&&!confirm('Semua mapel '+q.kelas+' akan DIKOSONGKAN di server. Lanjutkan?'))return gagal('Dibatalkan, jadwal lama tetap ada.');
 
   const semua=[...lama.baris.filter(x=>tag(x)!==h),...blok.map(x=>h?['@'+h+'|'+x[0],...x.slice(1)]:x)];
+  const ciri=JSON.stringify(blok);if(sama[k]===ciri)return jawab({ok:true});
   const res=await(await asli(a,{...o,body:JSON.stringify({...induk,baris:semua})})).json();
   if(!res.ok)return jawab(res);
   const cek=await muatInduk(a,o,induk,true);
   const sidik=b=>JSON.stringify(b.map(x=>x.slice(1,7).map(c=>String(c??'').trim())));
   if(!cek.ok||sidik(cek.baris)!==sidik(semua))return jawab({ok:false,msg:'Sebagian jadwal tidak tersimpan di server. Jangan tutup halaman, hubungi pembuat aplikasi.',error:'Sebagian jadwal tidak tersimpan di server.'});
-  data[k]=sr;wali[k]=w;jam[k]=J;return jawab(res)}
+  data[k]=sr;wali[k]=w;jam[k]=J;sama[k]=ciri;return jawab(res)}
 /* isian yang belum tersimpan disimpan dulu sebelum pindah kelas atau mencetak semua */
 let ubahKe=0,tersimpan=0,tampil='',menyimpan=false;
 const belum=()=>ubahKe!==tersimpan&&!!document.getElementById('jk');
 const tandai=ev=>{if(ev.target.closest?.('#jt,#srg,#wli'))ubahKe++};
 document.addEventListener('input',tandai,true);document.addEventListener('change',tandai,true);
 document.addEventListener('click',ev=>{if(ev.target.closest?.('#jb,#jc'))ubahKe++},true);
-const dimuat=new Set();let jeda=0;
+const dimuat=new Set(),sama={},menunggu={};let jeda=0;
 const gagal=m=>{status('🔴 GAGAL: '+m,'#b91c1c');return jawab({ok:false,err:m,msg:m})};
 const hitung=b=>b.reduce((n,x)=>n+x.slice(1,7).filter(c=>String(c??'').trim()).length,0);
 function status(teks,warna){const t=document.getElementById('jt');if(!t)return;let n=document.getElementById('stm');
@@ -128,7 +129,7 @@ function cekCadangan(k){
     data[k]=c.s;wali[k]=c.w;jam[k]=c.j;gambar(document.getElementById('jk').value);alatJam();ubahKe++;b.remove();amankan()};
   t.parentElement.before(b)}
 const jadwalkan=ev=>{if(!ev.target.closest?.('#jt,#srg,#wli,#jb,#jc'))return;
-  status('🟡 Belum tersimpan…','#b45309');clearTimeout(jeda);jeda=setTimeout(()=>amankan(),1500)};
+  status('🟡 Belum tersimpan…','#b45309');clearTimeout(jeda);jeda=setTimeout(()=>amankan(),1000)};
 ['input','change','click'].forEach(n=>document.addEventListener(n,ev=>{if(n!=='click'||ev.target.closest?.('#jb,#jc'))jadwalkan(ev)}));
 async function amankan(){
   for(let n=0;n<2&&belum();n++){document.getElementById('js').click();await antre;await new Promise(z=>setTimeout(z,150))}
@@ -159,12 +160,16 @@ window.fetch=(a,o)=>{
     const jk=document.getElementById('jk');
     if(jk&&!jk.options.length&&daftar){asli(a,o).then(ingat).catch(()=>{});return Promise.resolve(jawab(daftar))}
     return asli(a,o).then(ingat)}
-  if(q&&q.act==='j_simpan'){const versi=ubahKe,h=antre.then(()=>simpan(a,o,q));
+  if(q&&q.act==='j_simpan'){
+    let J=menunggu[q.kelas];
+    if(J){Object.assign(J,{a,o,q,versi:ubahKe});return J.h.then(x=>x.clone())}
+    J=menunggu[q.kelas]={a,o,q,versi:ubahKe};
+    const h=J.h=antre.then(()=>{delete menunggu[J.q.kelas];return simpan(J.a,J.o,J.q)});
     status('⏳ Menyimpan dan memeriksa di server… jangan tutup halaman.','#0a6b5d');
-    antre=h.then(x=>x.clone().json()).then(d=>{if(!d.ok)return status('🔴 GAGAL: '+(d.msg||d.err||'server menolak'),'#b91c1c');tersimpan=Math.max(tersimpan,versi);
-      if(versi!==ubahKe)return status('🟡 Masih ada isian baru yang belum tersimpan…','#b45309');
-      status('✅ Sudah dibaca ulang dari server dan cocok: '+q.kelas+', '+hitung((q.baris||[]).filter(x=>!/(SERAGAM|WALI|JAM:\d+)$/.test(x[0])))+' kotak mapel, pukul '+new Date().toLocaleTimeString('id-ID'),'#15803d')})
-      .catch(()=>status('🔴 GAGAL: server tidak menjawab. Periksa internet lalu klik Simpan.','#b91c1c'));return h}
+    antre=h.then(x=>x.clone().json()).then(d=>{if(!d.ok)return status('🔴 GAGAL: '+(d.msg||d.err||'server menolak'),'#b91c1c');tersimpan=Math.max(tersimpan,J.versi);
+      if(J.versi!==ubahKe)return clearTimeout(jeda),jeda=setTimeout(amankan,300),status('🟡 Masih ada isian baru yang belum tersimpan…','#b45309');
+      status('✅ Sudah dibaca ulang dari server dan cocok: '+J.q.kelas+', '+hitung((J.q.baris||[]).filter(x=>!/(SERAGAM|WALI|JAM:\d+)$/.test(x[0])))+' kotak mapel, pukul '+new Date().toLocaleTimeString('id-ID'),'#15803d')})
+      .catch(()=>status('🔴 GAGAL: server tidak menjawab. Periksa internet lalu klik Simpan.','#b91c1c'));return h.then(x=>x.clone())}
   if(q&&q.act==='j_logo')cache.clear();
   return q&&q.act==='j_muat'?muat(a,o,q):asli(a,o)};
 /* Jam Siang: mulai 13.00, tiap jam 35 menit. Jam tetap bisa diketik sendiri. */
